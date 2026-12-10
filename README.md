@@ -12,7 +12,7 @@ A helps B, B helps C, C helps A. **Everyone gives. Everyone gets.**
 &nbsp;&nbsp;
 <img src="docs/how-it-works.svg" width="520" alt="How a loop works: Mina gives Design to Joon, Joon gives Backend to Lee, Lee gives Marketing to Mina" />
 
-Built for Supabase Builder Day Seoul, 10 December 2026.
+**Live: [humanapi.pages.dev](https://humanapi.pages.dev)** · Built for Supabase Builder Day Seoul, 10 December 2026.
 
 </div>
 
@@ -76,6 +76,12 @@ Schema, policies and seed are in [`supabase/migrations`](supabase/migrations). I
 
 ## Deploy (Cloudflare Pages)
 
-- Build command: `npm run build`
-- Output directory: `dist`
-- Node version: 22 (from `.node-version`)
+Live at **https://humanapi.pages.dev**.
+
+```bash
+npx wrangler login
+npm run deploy
+```
+
+Or connect the GitHub repo in the Cloudflare dashboard with build command `npm run build`,
+output directory `dist`, Node 22 (from `.node-version`).
