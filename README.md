@@ -1,20 +1,21 @@
-<div align="center">
+<h1 align="center">
+  <img src="public/favicon.svg" width="40" align="center" alt="" />&nbsp;HUMAN API
+</h1>
 
-<img src="public/favicon.svg" width="72" alt="HUMAN API logo: three overlapping circles" />
+<p align="center">
+  <b>Everyone gives. Everyone gets.</b><br />
+  Pick one thing you can give and one thing you need. We find loops of three people who help each other.
+</p>
 
-# HUMAN API · Help loops
+<p align="center">
+  <a href="https://humanapi.pages.dev"><b>Open the live app →</b></a>
+</p>
 
-**Networking fails when I need you, but you don't need me.**
-Pick one thing you can give and one thing you need. HUMAN API finds three-person loops:
-A helps B, B helps C, C helps A. **Everyone gives. Everyone gets.**
+<p align="center">
+  <img src="docs/how-it-works.svg" width="100%" alt="How a loop works: Mina gives Design to Joon, Joon gives Backend to Lee, Lee gives Marketing to Mina. Scan and pick, the loop lights up, all tap I'm in, contacts unlock." />
+</p>
 
-<img src="docs/demo.gif" width="300" alt="App demo: intro animation, join screen, live room with QR code" />
-&nbsp;&nbsp;
-<img src="docs/how-it-works.svg" width="520" alt="How a loop works: Mina gives Design to Joon, Joon gives Backend to Lee, Lee gives Marketing to Mina" />
-
-**Live: [humanapi.pages.dev](https://humanapi.pages.dev)** · Built for Supabase Builder Day Seoul, 10 December 2026.
-
-</div>
+<p align="center"><sub>Built for Supabase Builder Day Seoul · 10 December 2026</sub></p>
 
 ## How it works
 
