@@ -30,13 +30,20 @@ export async function joinRoom(input: {
   need: Skill
   contact: string
 }): Promise<Person> {
-  await ensureSession()
-  const { data, error } = await supabase.rpc('join_room', {
+  const args = {
     p_name: input.name.trim(),
     p_give: input.give,
     p_need: input.need,
     p_contact: input.contact.trim(),
-  })
+  }
+  await ensureSession()
+  let { data, error } = await supabase.rpc('join_room', args)
+  // Saved session whose user no longer exists (room was reset): start fresh once.
+  if (error && (error.code === '23503' || /jwt|sub claim|user.*not.*exist/i.test(error.message))) {
+    await supabase.auth.signOut({ scope: 'local' })
+    await ensureSession()
+    ;({ data, error } = await supabase.rpc('join_room', args))
+  }
   if (error) throw new Error(friendly(error))
   return data as Person
 }

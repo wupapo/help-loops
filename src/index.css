@@ -1491,3 +1491,10 @@ p {
   gap: 10px;
   flex-wrap: wrap;
 }
+
+.graph-trio .dot-label {
+  font-size: 17px;
+}
+.graph-trio .ring {
+  display: none;
+}

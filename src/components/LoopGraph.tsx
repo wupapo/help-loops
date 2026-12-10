@@ -12,17 +12,23 @@ type Props = {
   label?: string
   /** Small thumbnail: fat dots and lines, no labels. */
   compact?: boolean
+  /** Crop tight around a single loop of three (loop card, sample). */
+  tight?: boolean
 }
 
 const S = 400
 const C = S / 2
 
-export function firstName(name: string, max = 11) {
-  const f = name.trim().split(/\s+/)[0] ?? name
-  return f.length > max ? `${f.slice(0, max - 1)}…` : f
+/** Short display name: the full name if it fits, otherwise the first word, otherwise cut. */
+export function firstName(name: string, max = 12) {
+  const full = name.trim().replace(/\s+/g, ' ')
+  if (full.length <= max) return full
+  const first = full.split(' ')[0]
+  if (first.length >= 2 && first.length <= max) return first
+  return `${full.slice(0, max - 1)}…`
 }
 
-export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, label, compact }: Props) {
+export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, label, compact, tight }: Props) {
   const n = people.length
   const R = n <= 3 ? 110 : 138
   const dotR = compact ? 22 : n > 40 ? 4.5 : n > 24 ? 6 : 8
@@ -46,7 +52,7 @@ export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, lab
 
   // Faint "could help" arrows. Hidden when the room gets busy.
   const potential = useMemo(() => {
-    if (n > 40) return []
+    if (n > 40 || tight) return []
     const out: [Person, Person][] = []
     for (const g of people)
       for (const r of people)
@@ -75,8 +81,8 @@ export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, lab
 
   return (
     <svg
-      className={`graph${compact ? ' graph-compact' : ''}`}
-      viewBox={`0 0 ${S} ${S}`}
+      className={`graph${compact ? ' graph-compact' : ''}${tight ? ' graph-trio' : ''}`}
+      viewBox={tight ? (compact ? '50 50 300 300' : '30 60 340 280') : `0 0 ${S} ${S}`}
       role="img"
       aria-label={label ?? `${n} people, ${loops.length} loops`}
     >
@@ -118,8 +124,9 @@ export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, lab
         const ctrl = (i: number, j: number) => {
           const mx = (P[i].x + P[j].x) / 2
           const my = (P[i].y + P[j].y) / 2
-          return { x: mx + (mx - gx) * 0.55, y: my + (my - gy) * 0.55 }
+          return { x: mx + (mx - gx) * bulge, y: my + (my - gy) * bulge }
         }
+        const bulge = tight ? 0.28 : 0.4
         const c01 = ctrl(0, 1)
         const c12 = ctrl(1, 2)
         const c20 = ctrl(2, 0)

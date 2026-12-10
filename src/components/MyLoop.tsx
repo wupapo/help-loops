@@ -131,6 +131,7 @@ function LoopCard({
           loops={[loop]}
           commits={commits}
           meId={me.id}
+          tight
           label={`Your loop with ${out.name} and ${inn.name}`}
         />
       </div>

@@ -177,6 +177,7 @@ export function Room({ people, loops, commits, meId, big }: Props) {
               loops={sampleLoops}
               commits={[]}
               compact
+              tight
               label="Sample loop: Mina, Joon and Lee"
             />
           </div>
