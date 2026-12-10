@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { committedIds, loopEdges, loopKey } from '../lib/loops'
 import { SKILLS, type Commit, type Loop, type Person } from '../lib/types'
 import { LoopGraph, firstName } from './LoopGraph'
-import { Qr, joinUrl, shareInvite } from './Qr'
+import { Qr, joinUrl } from './Qr'
+import { InviteSheet } from './InviteSheet'
 
 type Props = {
   people: Person[]
@@ -64,10 +65,16 @@ export function Room({ people, loops, commits, meId, big }: Props) {
   }, [real])
 
   const url = joinUrl()
-  const [shareMsg, setShareMsg] = useState<string | null>(null)
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const closeInvite = useCallback(() => setInviteOpen(false), [])
 
   return (
     <section className={`room${big ? ' room-big' : ''}`}>
+      <InviteSheet
+        open={inviteOpen}
+        onClose={closeInvite}
+        message="🔁 Pick one thing you give and one thing you need. We find loops of three people who help each other. Join the room:"
+      />
       {flash && (
         <div className="flash" role="status" key={flash.key}>
           <span className="flash-dot" aria-hidden />A loop just lit up: <strong>{flash.names}</strong>
@@ -93,17 +100,9 @@ export function Room({ people, loops, commits, meId, big }: Props) {
               <p className="qr-url">{url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
               {!big && (
                 <div className="qr-actions">
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={async () => {
-                      const r = await shareInvite('Find your help loop. Pick one give, one need:')
-                      setShareMsg(r === 'copied' ? 'Link copied' : r === 'failed' ? 'Could not share' : null)
-                    }}
-                  >
-                    Share link
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => setInviteOpen(true)}>
+                    Invite friends
                   </button>
-                  {shareMsg && <span className="fine">{shareMsg}</span>}
                 </div>
               )}
             </div>

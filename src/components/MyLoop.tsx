@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { commitToLoop } from '../lib/actions'
 import { committedIds, inLoop, loopKey, nearMiss, roles } from '../lib/loops'
 import type { Commit, Loop, Person } from '../lib/types'
 import { LoopGraph, firstName } from './LoopGraph'
-import { joinUrl, shareInvite } from './Qr'
-import { shareCard } from '../lib/card'
+import { joinUrl } from './Qr'
+import { makeCard, shareCardBlob } from '../lib/card'
+import { InviteSheet } from './InviteSheet'
 import { SKILL_ICON } from './Join'
 import { unlocked } from '../lib/sound'
 
@@ -51,22 +52,86 @@ function CopyButton({ text }: { text: string }) {
   )
 }
 
-function ShareButton({ text }: { text: string }) {
-  const [msg, setMsg] = useState<string | null>(null)
+function InviteButton({ text, lookingFor }: { text: string; lookingFor?: string }) {
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
   return (
     <>
-      <button
-        type="button"
-        className="btn btn-secondary btn-block"
-        onClick={async () => {
-          const r = await shareInvite(text)
-          setMsg(r === 'copied' ? 'Link copied. Send it to them.' : r === 'failed' ? 'Could not share. Show them the QR on the Room screen.' : null)
-        }}
-      >
+      <button type="button" className="btn btn-go btn-block btn-lg" onClick={() => setOpen(true)}>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+          <path d="M15 19a6 6 0 0 0-12 0M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM19 8v6M22 11h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
         Invite someone who fits
       </button>
-      {msg && <p className="fine">{msg}</p>}
+      <InviteSheet open={open} onClose={close} message={text} lookingFor={lookingFor} />
     </>
+  )
+}
+
+/** The story card, visible right here, with share and save. */
+function MyCard({ me, status }: { me: Person; status: string }) {
+  const [src, setSrc] = useState<string | null>(null)
+  const [blob, setBlob] = useState<Blob | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  useEffect(() => {
+    let url: string | null = null
+    let live = true
+    makeCard({
+      name: me.name,
+      give: me.give,
+      need: me.need,
+      giveIcon: SKILL_ICON[me.give],
+      needIcon: SKILL_ICON[me.need],
+      status,
+      url: joinUrl(),
+    })
+      .then((b) => {
+        if (!live) return
+        url = URL.createObjectURL(b)
+        setBlob(b)
+        setSrc(url)
+      })
+      .catch(() => live && setMsg('Could not draw your card.'))
+    return () => {
+      live = false
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [me.name, me.give, me.need, status])
+
+  return (
+    <section className="card my-card">
+      <div className="section-head">
+        <h2>Your card</h2>
+        <span className="fine">Post it. People scan it to join.</span>
+      </div>
+      <div className="card-frame">
+        {src ? (
+          <img src={src} alt={`Share card: ${me.name} gives ${me.give} and needs ${me.need}`} />
+        ) : (
+          <div className="card-skel" aria-busy="true" />
+        )}
+      </div>
+      <div className="card-actions">
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={!blob}
+          onClick={async () => {
+            if (!blob) return
+            const r = await shareCardBlob(blob, me)
+            setMsg(r === 'downloaded' ? 'Saved to your downloads.' : null)
+          }}
+        >
+          Share card
+        </button>
+        {src && (
+          <a className="btn btn-secondary" href={src} download="human-api-card.png">
+            Save image
+          </a>
+        )}
+      </div>
+      {msg && <p className="fine center">{msg}</p>}
+    </section>
   )
 }
 
@@ -224,37 +289,22 @@ export function MyLoop({ me, people, loops, commits, contacts, onChanged }: Prop
   const [idx, setIdx] = useState(0)
   const current = mine[Math.min(idx, mine.length - 1)]
   const near = useMemo(() => nearMiss(me, people), [me, people])
-  const [cardBusy, setCardBusy] = useState(false)
-  const [cardMsg, setCardMsg] = useState<string | null>(null)
-
-  async function onShareCard() {
-    setCardBusy(true)
-    setCardMsg(null)
-    let status = 'Looking for my loop of three'
-    if (current) {
-      const { helps, helpedBy } = roles(current, me.id)
-      const names = [byId.get(helps), byId.get(helpedBy)].map((p) => firstName(p?.name ?? '?'))
-      status =
-        committedIds(current, commits).size === 3
-          ? `Loop complete with ${names.join(' & ')} ✓`
-          : `In a loop with ${names.join(' & ')}`
+  const pulse = useMemo(() => {
+    const peers = people.filter((p) => !p.is_sample && p.id !== me.id)
+    return {
+      room: peers.length + 1,
+      needMine: peers.filter((p) => p.need === me.give).length,
+      giveMine: peers.filter((p) => p.give === me.need).length,
     }
-    try {
-      const r = await shareCard({
-        name: me.name,
-        give: me.give,
-        need: me.need,
-        giveIcon: SKILL_ICON[me.give],
-        needIcon: SKILL_ICON[me.need],
-        status,
-        url: joinUrl(),
-      })
-      if (r === 'downloaded') setCardMsg('Card saved. Post it to your story.')
-    } catch {
-      setCardMsg('Could not make the card.')
-    } finally {
-      setCardBusy(false)
-    }
+  }, [people, me])
+  let cardStatus = 'Looking for my loop of three'
+  if (current) {
+    const { helps, helpedBy } = roles(current, me.id)
+    const names = [byId.get(helps), byId.get(helpedBy)].map((p) => firstName(p?.name ?? '?'))
+    cardStatus =
+      committedIds(current, commits).size === 3
+        ? `Loop complete with ${names.join(' & ')} ✓`
+        : `In a loop with ${names.join(' & ')}`
   }
 
   return (
@@ -270,15 +320,6 @@ export function MyLoop({ me, people, loops, commits, contacts, onChanged }: Prop
             {SKILL_ICON[me.need]} Needs {me.need}
           </span>
         </p>
-        <div className="me-actions">
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onShareCard} disabled={cardBusy}>
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
-              <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            {cardBusy ? 'Making card…' : 'Share my card'}
-          </button>
-          {cardMsg && <span className="fine">{cardMsg}</span>}
-        </div>
       </header>
 
       {current ? (
@@ -311,6 +352,20 @@ export function MyLoop({ me, people, loops, commits, contacts, onChanged }: Prop
         </>
       ) : (
         <article className="card near">
+          <dl className="pulse">
+            <div>
+              <dt>in the room</dt>
+              <dd>{pulse.room}</dd>
+            </div>
+            <div className="pulse-give">
+              <dt>need your {me.give}</dt>
+              <dd>{pulse.needMine}</dd>
+            </div>
+            <div className="pulse-need">
+              <dt>give {me.need}</dt>
+              <dd>{pulse.giveMine}</dd>
+            </div>
+          </dl>
           {near.kind === 'chain' && (
             <>
               <p className="near-title">Almost a loop</p>
@@ -321,8 +376,9 @@ export function MyLoop({ me, people, loops, commits, contacts, onChanged }: Prop
                 Missing: someone who needs <strong>{near.missingNeed}</strong> and can give{' '}
                 <strong>{near.missingGive}</strong>.
               </p>
-              <ShareButton
-                text={`Need ${near.missingNeed} help and good at ${near.missingGive}? Join my help loop:`}
+              <InviteButton
+                lookingFor={`someone who needs ${near.missingNeed} and can give ${near.missingGive}`}
+                text={`🔁 I'm one person away from a help loop! Need ${near.missingNeed} help and good at ${near.missingGive}? Join me in 20 seconds:`}
               />
             </>
           )}
@@ -336,8 +392,9 @@ export function MyLoop({ me, people, loops, commits, contacts, onChanged }: Prop
                 Missing: someone who needs <strong>{near.missingNeed}</strong> and can give{' '}
                 <strong>{near.missingGive}</strong>.
               </p>
-              <ShareButton
-                text={`Need ${near.missingNeed} help and good at ${near.missingGive}? Join my help loop:`}
+              <InviteButton
+                lookingFor={`someone who needs ${near.missingNeed} and can give ${near.missingGive}`}
+                text={`🔁 I'm one person away from a help loop! Need ${near.missingNeed} help and good at ${near.missingGive}? Join me in 20 seconds:`}
               />
             </>
           )}
@@ -355,11 +412,15 @@ export function MyLoop({ me, people, loops, commits, contacts, onChanged }: Prop
             <>
               <p className="near-title">You're on the map</p>
               <p>We'll light up when your loop appears. Keep this tab open.</p>
-              <ShareButton text={`I can give ${me.give} and I need ${me.need}. Join the help loop:`} />
+              <InviteButton
+                text={`🔁 I give ${me.give}, I need ${me.need}. Join the room and help me close a loop of three:`}
+              />
             </>
           )}
         </article>
       )}
+
+      <MyCard me={me} status={cardStatus} />
     </section>
   )
 }

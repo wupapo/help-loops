@@ -114,13 +114,19 @@ export async function makeCard(c: CardInput): Promise<Blob> {
   return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('no image'))), 'image/png'))
 }
 
-/** Share the card as an image where the phone allows it, otherwise download it. */
-export async function shareCard(c: CardInput): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  const blob = await makeCard(c)
+/** Share a made card as an image where the phone allows it, otherwise download it. */
+export async function shareCardBlob(
+  blob: Blob,
+  who: { give: Skill; need: Skill },
+): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const file = new File([blob], 'human-api-card.png', { type: 'image/png' })
+  const url = `${window.location.origin}/`
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], text: `I give ${c.give}, I need ${c.need}. Find your loop: ${c.url}` })
+      await navigator.share({
+        files: [file],
+        text: `🔁 I give ${who.give}, I need ${who.need}. Find your help loop: ${url}`,
+      })
       return 'shared'
     } catch {
       return 'cancelled'
