@@ -12,11 +12,12 @@ type Props = {
   commits: Commit[]
   meId: string | null
   big?: boolean
+  onPick?: (p: Person) => void
 }
 
 type Flash = { key: string; names: string }
 
-export function Room({ people, loops, commits, meId, big }: Props) {
+export function Room({ people, loops, commits, meId, big, onPick }: Props) {
   const real = useMemo(() => people.filter((p) => !p.is_sample), [people])
   const samples = useMemo(() => people.filter((p) => p.is_sample), [people])
   const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people])
@@ -144,6 +145,7 @@ export function Room({ people, loops, commits, meId, big }: Props) {
               commits={commits}
               meId={meId}
               newKeys={newKeys}
+              onPick={onPick}
               label={`${real.length} people, ${realLoops.length} loops`}
             />
             {real.length === 0 && (

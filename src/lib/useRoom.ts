@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import type { Commit, Contact, Loop, Person } from './types'
+import type { Commit, Contact, Like, Loop, Person } from './types'
 
 export type Live = 'connecting' | 'live' | 'offline'
 
@@ -12,13 +12,14 @@ export type RoomState = {
   people: Person[]
   loops: Loop[]
   commits: Commit[]
+  likes: Like[]
   contacts: Map<string, string>
   session: Session | null
   me: Person | null
   refresh: () => void
 }
 
-const POLL_LIVE_MS = 20_000
+const POLL_LIVE_MS = 45_000
 const POLL_OFFLINE_MS = 5_000
 
 export function useSession() {
@@ -43,6 +44,7 @@ export function useRoom(): RoomState {
   const [people, setPeople] = useState<Person[]>([])
   const [loops, setLoops] = useState<Loop[]>([])
   const [commits, setCommits] = useState<Commit[]>([])
+  const [likes, setLikes] = useState<Like[]>([])
   const [contacts, setContacts] = useState<Map<string, string>>(new Map())
 
   const seq = useRef(0)
@@ -52,20 +54,22 @@ export function useRoom(): RoomState {
   const load = useCallback(async () => {
     const mine = ++seq.current
     try {
-      const [p, l, c, k] = await Promise.all([
+      const [p, l, c, k, lk] = await Promise.all([
         supabase.from('people').select('*').order('created_at', { ascending: true }),
         supabase.from('loops').select('a,b,c'),
-        supabase.from('loop_commits').select('a,b,c,person_id'),
+        supabase.from('loop_commits').select('a,b,c,person_id,created_at'),
         userId
           ? supabase.from('contacts').select('person_id,contact')
           : Promise.resolve({ data: [] as Contact[], error: null }),
+        supabase.from('likes').select('from_person,to_person,created_at'),
       ])
       if (mine !== seq.current) return // a newer load won
-      const err = p.error ?? l.error ?? c.error ?? k.error
+      const err = p.error ?? l.error ?? c.error ?? k.error ?? lk.error
       if (err) throw err
       setPeople((p.data ?? []) as Person[])
       setLoops((l.data ?? []) as Loop[])
       setCommits((c.data ?? []) as Commit[])
+      setLikes((lk.data ?? []) as Like[])
       setContacts(new Map(((k.data ?? []) as Contact[]).map((x) => [x.person_id, x.contact])))
       setError(null)
       setStatus('ready')
@@ -76,10 +80,11 @@ export function useRoom(): RoomState {
     }
   }, [userId])
 
-  // Coalesce bursts of realtime events into one load.
+  // Coalesce bursts of realtime events into one load. The random delay spreads
+  // hundreds of phones over a second instead of all hitting the database at once.
   const refresh = useCallback(() => {
     window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(load, 150)
+    timer.current = window.setTimeout(load, 250 + Math.random() * 750)
   }, [load])
 
   useEffect(() => {
@@ -95,6 +100,7 @@ export function useRoom(): RoomState {
       .channel(`room-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'people' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'loop_commits' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'likes' }, refresh)
       .subscribe((s) => {
         if (stale) return
         if (s === 'SUBSCRIBED') {
@@ -132,6 +138,7 @@ export function useRoom(): RoomState {
     people,
     loops,
     commits,
+    likes,
     contacts,
     session,
     me,

@@ -14,6 +14,8 @@ type Props = {
   compact?: boolean
   /** Crop tight around a single loop of three (loop card, sample). */
   tight?: boolean
+  /** Tap a dot to open that person. */
+  onPick?: (p: Person) => void
 }
 
 const S = 400
@@ -28,7 +30,7 @@ export function firstName(name: string, max = 12) {
   return `${full.slice(0, max - 1)}…`
 }
 
-export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, label, compact, tight }: Props) {
+export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, label, compact, tight, onPick }: Props) {
   const n = people.length
   const R = n <= 3 ? 110 : 138
   const dotR = compact ? 22 : n > 40 ? 5 : n > 24 ? 8 : n > 12 ? 12 : 16
@@ -167,8 +169,14 @@ export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, lab
           <g
             key={p.id}
             className={`dot${isMe ? ' is-me' : ''}${inL ? ' in-loop' : ''}${committed.has(p.id) ? ' is-in' : ''}`}
-            style={{ transform: `translate(${q.x}px, ${q.y}px)` }}
+            style={{ transform: `translate(${q.x}px, ${q.y}px)`, cursor: onPick ? 'pointer' : undefined }}
+            onClick={onPick ? () => onPick(p) : undefined}
+            role={onPick ? 'button' : undefined}
+            tabIndex={onPick ? 0 : undefined}
+            aria-label={onPick ? `Open ${p.name}` : undefined}
+            onKeyDown={onPick ? (e) => (e.key === 'Enter' || e.key === ' ') && onPick(p) : undefined}
           >
+            {onPick && <circle r={Math.max(dotR + 8, 22)} fill="transparent" />}
             <circle r={dotR} className="dot-core" style={compact ? undefined : { fill: SKILL_COLOR[p.give] }}>
               <title>{`${p.name}: gives ${p.give}, needs ${p.need}`}</title>
             </circle>

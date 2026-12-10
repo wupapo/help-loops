@@ -28,7 +28,9 @@ so you can invite that person with one tap.
 |---|---|
 | `#/join` | Three-step join: give, need, you |
 | `#/me` | Your loop, consent status, unlocked contacts, shareable story card |
-| `#/room` | Live map, QR, stats, what the room needs |
+| `#/room` | Live map (tap a dot to open that person), QR, stats, Wanted board |
+| `#/people` | Directory: search, filter by skill, sort by fit, most liked or newest |
+| `#/inbox` | Likes, mutual likes, loops, check-ins, unlocks |
 | `#/screen` | Projector version of the room |
 
 ## What makes it different
@@ -37,7 +39,10 @@ so you can invite that person with one tap.
   make far more matches possible from the same room.
 - **Consent first.** Contacts unlock only when all three tap "I'm in", enforced in the database, not the UI.
 - **Live room.** Dots, loops and unlocks appear on every screen in real time, with a projector view.
-- **Built to spread.** Branded QR, a "who is missing" invite, and a story-sized share card.
+- **Built to spread.** Branded QR, a "who is missing" invite, and a story-sized share card for you or anyone you tap.
+- **People and likes.** Browse everyone, sorted by who fits you. Likes are public votes; mutual likes get a 💚.
+- **Inbox.** Likes, new loops, loop-mates tapping "I'm in", unlocked contacts, with an unread badge.
+- **Wanted board.** The room shows exactly which profile would close the most loops right now.
 
 ## Stack
 

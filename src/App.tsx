@@ -1,19 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Inbox } from './components/Inbox'
 import { Intro } from './components/Intro'
 import { Join } from './components/Join'
 import { Logo } from './components/Logo'
 import { MyLoop } from './components/MyLoop'
+import { People } from './components/People'
+import { PersonSheet } from './components/PersonSheet'
+import { buildInbox, lastSeen } from './lib/inbox'
+import type { Person } from './lib/types'
 import { Room } from './components/Room'
 import { inLoop, loopKey } from './lib/loops'
 import { loopFound, setSoundOn, soundOn, unlockAudio } from './lib/sound'
 import { useTheme } from './lib/theme'
 import { useRoom } from './lib/useRoom'
 
-type Route = 'join' | 'me' | 'room' | 'screen'
+type Route = 'join' | 'me' | 'room' | 'screen' | 'people' | 'inbox'
+const ROUTES: Route[] = ['join', 'me', 'room', 'screen', 'people', 'inbox']
 
 function readRoute(): Route | null {
-  const h = window.location.hash.replace(/^#\/?/, '')
-  return h === 'room' || h === 'me' || h === 'screen' || h === 'join' ? h : null
+  const h = window.location.hash.replace(/^#\/?/, '') as Route
+  return ROUTES.includes(h) ? h : null
 }
 
 function go(r: Route) {
@@ -42,7 +48,32 @@ export default function App() {
     return () => window.removeEventListener('hashchange', on)
   }, [])
 
-  const { me, people, loops, commits, contacts, status, error, live, refresh } = room
+  const { me, people, loops, commits, likes, contacts, status, error, live, refresh } = room
+  const [openId, setOpenId] = useState<string | null>(null)
+  const openPerson = useCallback((p: Person) => setOpenId(p.id), [])
+  const closePerson = useCallback(() => setOpenId(null), [])
+  const opened = openId ? (people.find((p) => p.id === openId) ?? null) : null
+
+  const inbox = useMemo(
+    () => (me ? buildInbox(me, people, loops, commits, likes) : []),
+    [me, people, loops, commits, likes],
+  )
+  const [seenTick, setSeenTick] = useState(0)
+  const onSeen = useCallback(() => setSeenTick((t) => t + 1), [])
+  const unread = useMemo(() => {
+    void seenTick
+    const seen = lastSeen()
+    return inbox.filter((i) => i.at > seen).length
+  }, [inbox, seenTick])
+  // A new like or loop-mate check-in: soft buzz, title alert if the tab is hidden.
+  const prevUnread = useRef(0)
+  useEffect(() => {
+    if (unread > prevUnread.current && prevUnread.current >= 0) {
+      navigator.vibrate?.(30)
+      if (document.hidden) document.title = `(${unread}) HUMAN API · Help loops`
+    }
+    prevUnread.current = unread
+  }, [unread])
   const joined = !!me
   // Between a successful join and the refresh that brings my row back.
   const [pending, setPending] = useState(false)
@@ -95,6 +126,7 @@ export default function App() {
   return (
     <div className={`app${screen ? ' is-screen' : ''}`} onPointerDown={unlockAudio}>
       {intro && <Intro onDone={endIntro} />}
+      <PersonSheet person={opened} me={me} loops={loops} likes={likes} onClose={closePerson} onChanged={refresh} />
       <header className="topbar">
         <a className="brand" href="#/room" aria-label="HUMAN API, open the room">
           <Logo size={24} />
@@ -203,22 +235,41 @@ export default function App() {
                 commits={commits}
                 meId={me?.id ?? null}
                 big={screen}
+                onPick={openPerson}
               />
             )}
+            {route === 'people' && (
+              <People me={me} people={people} loops={loops} likes={likes} onOpen={openPerson} onChanged={refresh} />
+            )}
+            {route === 'inbox' && <Inbox items={inbox} joined={joined} onOpen={openPerson} onSeen={onSeen} />}
           </>
         )}
       </main>
 
       {!screen && (
-        <nav className="tabs" aria-label="Main">
+        <nav className="tabs tabs-4" aria-label="Main">
           <a href="#/room" className="tab" aria-current={route === 'room' ? 'page' : undefined}>
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
               <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
               <circle cx="12" cy="3.5" r="1.8" fill="currentColor" />
               <circle cx="19.4" cy="16.2" r="1.8" fill="currentColor" />
               <circle cx="4.6" cy="16.2" r="1.8" fill="currentColor" />
             </svg>
-            Room
+            <span>Room</span>
+          </a>
+          <a href="#/people" className="tab" aria-current={route === 'people' ? 'page' : undefined}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
+              <circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M2.5 19a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 13.6A6.5 6.5 0 0 1 21.5 19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+            <span>People</span>
+          </a>
+          <a href="#/inbox" className="tab" aria-current={route === 'inbox' ? 'page' : undefined}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
+              <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9ZM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+            </svg>
+            <span>Inbox</span>
+            {unread > 0 && route !== 'inbox' && <span className="tab-count">{unread > 9 ? '9+' : unread}</span>}
           </a>
           <a
             href={joined ? '#/me' : '#/join'}
@@ -230,7 +281,7 @@ export default function App() {
               <circle cx="8.5" cy="14.8" r="5" fill="none" stroke="currentColor" strokeWidth="1.8" />
               <circle cx="15.5" cy="14.8" r="5" fill="none" stroke="currentColor" strokeWidth="1.8" />
             </svg>
-            {joined ? 'My loop' : 'Join'}
+            <span>{joined ? 'My loop' : 'Join'}</span>
             {badge && <span className="tab-badge" aria-label="New loop" />}
           </a>
         </nav>

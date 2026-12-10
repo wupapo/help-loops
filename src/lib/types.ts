@@ -24,7 +24,9 @@ export type Person = {
 /** a helps b, b helps c, c helps a */
 export type Loop = { a: string; b: string; c: string }
 
-export type Commit = Loop & { person_id: string }
+export type Commit = Loop & { person_id: string; created_at?: string }
+
+export type Like = { from_person: string; to_person: string; created_at: string }
 
 export type Contact = { person_id: string; contact: string }
 

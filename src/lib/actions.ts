@@ -55,3 +55,13 @@ export async function commitToLoop(loop: Loop, personId: string) {
   // Double tap is fine: already in.
   if (error && error.code !== '23505') throw new Error(friendly(error))
 }
+
+export async function like(from: string, to: string) {
+  const { error } = await supabase.from('likes').insert({ from_person: from, to_person: to })
+  if (error && error.code !== '23505') throw new Error(friendly(error))
+}
+
+export async function unlike(from: string, to: string) {
+  const { error } = await supabase.from('likes').delete().match({ from_person: from, to_person: to })
+  if (error) throw new Error(friendly(error))
+}

@@ -91,3 +91,27 @@ export function wantedProfiles(people: Person[], limit = 4): Wanted[] {
     .sort((x, y) => y.closes - x.closes)
     .slice(0, limit)
 }
+
+export type Relation = 'self' | 'loop' | 'swap' | 'helps-me' | 'i-help' | 'none'
+
+/** How another person relates to me. */
+export function relation(me: Person | null, p: Person, loops: Loop[]): Relation {
+  if (!me) return 'none'
+  if (me.id === p.id) return 'self'
+  if (loops.some((l) => inLoop(l, me.id) && inLoop(l, p.id))) return 'loop'
+  const helpsMe = p.give === me.need
+  const iHelp = p.need === me.give
+  if (helpsMe && iHelp) return 'swap'
+  if (helpsMe) return 'helps-me'
+  if (iHelp) return 'i-help'
+  return 'none'
+}
+
+export const RELATION_LABEL: Record<Relation, string | null> = {
+  self: 'You',
+  loop: 'In your loop',
+  swap: 'You can swap',
+  'helps-me': 'Can help you',
+  'i-help': 'You can help',
+  none: null,
+}
