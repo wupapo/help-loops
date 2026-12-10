@@ -5,6 +5,7 @@ import { SKILL_ICON } from './Join'
 import { LoopGraph, firstName } from './LoopGraph'
 import { Qr, joinUrl } from './Qr'
 import { InviteSheet } from './InviteSheet'
+import { Avatar } from './PersonSheet'
 
 type Props = {
   people: Person[]
@@ -53,6 +54,12 @@ export function Room({ people, loops, commits, meId, big, onPick }: Props) {
   }, [realLoops, byId])
 
   const wanted = useMemo(() => wantedProfiles(people), [people])
+  // Live = real people only. Demo = the labeled Sample people, who only loop with each other.
+  const [mode, setMode] = useState<'live' | 'demo'>('live')
+  const demo = mode === 'demo'
+  const shown = demo ? samples : real
+  const shownLoops = demo ? sampleLoops : realLoops
+  const [focus, setFocus] = useState<string | null>(null)
 
   const url = joinUrl()
   const [inviteOpen, setInviteOpen] = useState(false)
@@ -101,19 +108,19 @@ export function Room({ people, loops, commits, meId, big, onPick }: Props) {
           <dl className="stats">
             <div>
               <dt>People</dt>
-              <dd>{real.length}</dd>
+              <dd>{shown.length}</dd>
             </div>
             <div>
               <dt>Loops</dt>
-              <dd>{realLoops.length}</dd>
+              <dd>{shownLoops.length}</dd>
             </div>
             <div>
               <dt>Unlocked</dt>
-              <dd>{done}</dd>
+              <dd>{demo ? 0 : done}</dd>
             </div>
           </dl>
 
-          {wanted.length > 0 && (
+          {!demo && wanted.length > 0 && (
             <div className="wanted">
               <p className="wanted-title">
                 <span className="live-dot" aria-hidden /> Wanted right now
@@ -138,17 +145,34 @@ export function Room({ people, loops, commits, meId, big, onPick }: Props) {
         </aside>
 
         <div className="room-main">
+          {!big && (
+            <div className="seg room-seg" role="tablist" aria-label="Which room">
+              <button role="tab" aria-selected={!demo} onClick={() => { setMode('live'); setFocus(null) }}>
+                <span className="live-dot" aria-hidden /> Live room · {real.length}
+              </button>
+              <button role="tab" aria-selected={demo} onClick={() => { setMode('demo'); setFocus(null) }}>
+                Demo room · {samples.length}
+              </button>
+            </div>
+          )}
+          {demo && (
+            <p className="demo-note">
+              <b>Sample people, not real.</b> This is how a busy room looks. Samples never loop with real
+              people and can't be liked.
+            </p>
+          )}
           <div className="graph-wrap">
             <LoopGraph
-              people={real}
-              loops={realLoops}
+              people={shown}
+              loops={shownLoops}
               commits={commits}
-              meId={meId}
-              newKeys={newKeys}
+              meId={demo ? null : meId}
+              newKeys={demo ? undefined : newKeys}
+              focusKey={focus}
               onPick={onPick}
-              label={`${real.length} people, ${realLoops.length} loops`}
+              label={`${shown.length} people, ${shownLoops.length} loops`}
             />
-            {real.length === 0 && (
+            {shown.length === 0 && (
               <p className="graph-empty">
                 <strong>Waiting for the first dot</strong>
                 <br />
@@ -162,39 +186,97 @@ export function Room({ people, loops, commits, meId, big, onPick }: Props) {
             <span className="lg lg-loop" /> loop
             <span className="lg lg-done" /> all three in
           </p>
+          <LoopList
+            loops={shownLoops}
+            byId={byId}
+            commits={commits}
+            demo={demo}
+            focus={focus}
+            onFocus={setFocus}
+            onTryDemo={() => setMode('demo')}
+          />
         </div>
       </div>
 
-      {sampleLoops.length > 0 && (
-        <article className="card sample">
-          <div className="sample-graph">
-            <LoopGraph
-              people={samples}
-              loops={sampleLoops}
-              commits={[]}
-              compact
-              tight
-              label="Sample loop: Mina, Joon and Lee"
-            />
-          </div>
-          <div>
-            <p className="eyebrow">Sample · not real people</p>
-            <p className="sample-text">
-              {loopEdges(sampleLoops[0]).map(([g, r]) => {
-                const giver = byId.get(g)
-                const taker = byId.get(r)
-                if (!giver || !taker) return null
-                const short = (x: Person) => firstName(x.name.replace(/^Sample\s+/i, ''))
-                return (
-                  <span key={g} className="sample-line">
-                    <strong>{short(giver)}</strong> gives {giver.give} to {short(taker)}
+    </section>
+  )
+}
+
+function LoopList({
+  loops,
+  byId,
+  commits,
+  demo,
+  focus,
+  onFocus,
+  onTryDemo,
+}: {
+  loops: Loop[]
+  byId: Map<string, Person>
+  commits: Commit[]
+  demo: boolean
+  focus: string | null
+  onFocus: (k: string | null) => void
+  onTryDemo: () => void
+}) {
+  const short = (id: string) => firstName((byId.get(id)?.name ?? '?').replace(/^Sample\s+/i, ''))
+  const sorted = [...loops].sort((x, y) => committedIds(y, commits).size - committedIds(x, commits).size)
+  return (
+    <section className="card loops-card">
+      <div className="section-head">
+        <h2>
+          Loops <span className="count-pill">{loops.length}</span>
+        </h2>
+        {focus && (
+          <button type="button" className="text-btn" onClick={() => onFocus(null)}>
+            Show all
+          </button>
+        )}
+      </div>
+      {loops.length === 0 ? (
+        <div className="loops-empty">
+          <p className="fine">No loops yet. Each new person makes one more likely.</p>
+          {!demo && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onTryDemo}>
+              See a busy demo room
+            </button>
+          )}
+        </div>
+      ) : (
+        <ul className="loops-list">
+          {sorted.map((l) => {
+            const k = loopKey(l)
+            const n = committedIds(l, commits).size
+            return (
+              <li key={k}>
+                <button
+                  type="button"
+                  className={`loop-row${focus === k ? ' is-focus' : ''}`}
+                  aria-pressed={focus === k}
+                  onClick={() => onFocus(focus === k ? null : k)}
+                >
+                  <span className="loop-avatars" aria-hidden>
+                    {loopEdges(l).map(([g]) => {
+                      const p = byId.get(g)
+                      return p ? <Avatar key={g} p={p} size={30} /> : null
+                    })}
                   </span>
-                )
-              })}
-            </p>
-            <p className="fine">Nobody waits for a favour back. Help flows around the loop.</p>
-          </div>
-        </article>
+                  <span className="loop-text">
+                    <span className="loop-names">
+                      {short(l.a)} → {short(l.b)} → {short(l.c)}
+                    </span>
+                    <span className="loop-skills">
+                      {loopEdges(l)
+                        .map(([g]) => SKILL_ICON[(byId.get(g)?.give ?? 'Design') as Skill])
+                        .join(' → ')}
+                    </span>
+                  </span>
+                  <span className={`loop-in${n === 3 ? ' is-done' : ''}`}>{n === 3 ? '🔓 open' : `${n}/3 in`}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
       )}
     </section>
   )

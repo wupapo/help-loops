@@ -2186,3 +2186,127 @@ p {
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
+
+/* ============ room: live / demo, loops list ============ */
+.room-seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.demo-note {
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--need-soft);
+  color: var(--need-ink);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.loops-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+.loops-card .section-head {
+  margin: 0;
+}
+.count-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 9px;
+  border-radius: 99px;
+  background: var(--give-soft);
+  color: var(--give-ink);
+  font-size: 13px;
+  vertical-align: 2px;
+}
+.loops-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.loops-list {
+  list-style: none;
+  margin: 0 -8px;
+  padding: 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+  padding-bottom: 20px;
+}
+.loop-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.loop-row:active {
+  background: var(--surface-2);
+}
+.loop-row.is-focus {
+  border-color: var(--give);
+  background: var(--give-soft);
+}
+.loop-avatars {
+  flex: none;
+  display: flex;
+}
+.loop-avatars .avatar + .avatar {
+  margin-left: -10px;
+}
+.loop-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.loop-names {
+  font-weight: 750;
+  font-size: 14.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.loop-skills {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.loop-in {
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.loop-in.is-done {
+  background: var(--give);
+  color: #04140c;
+}
+
+.potential.is-faded {
+  opacity: 0.15;
+}
+.loop:not(.is-dim) .loop-edge {
+  transition: opacity 0.3s ease;
+}

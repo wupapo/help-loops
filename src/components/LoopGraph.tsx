@@ -108,7 +108,7 @@ export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, lab
       <circle cx={C} cy={C} r={R} className="ring" />
 
 
-      <g className="potential">
+      <g className={`potential${focusKey ? ' is-faded' : ''}`}>
         {potential.map(([g, r]) => (
           <path key={`${g.id}>${r.id}`} d={curve(g.id, r.id, 0.4)} markerEnd="url(#arrow-faint)" />
         ))}
