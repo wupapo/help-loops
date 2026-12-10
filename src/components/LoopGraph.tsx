@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { committedIds, loopEdges, loopKey } from '../lib/loops'
+import { committedIds, loopKey } from '../lib/loops'
 import type { Commit, Loop, Person } from '../lib/types'
 
 type Props = {
@@ -108,8 +108,31 @@ export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, lab
       {loops.map((l) => {
         const k = loopKey(l)
         const done = committedIds(l, commits).size === 3
-        const pts = [l.a, l.b, l.c].map((id) => pos.get(id)).filter(Boolean) as { x: number; y: number }[]
-        if (pts.length < 3) return null
+        const ids = [l.a, l.b, l.c]
+        const pts = ids.map((id) => pos.get(id))
+        if (pts.some((p) => !p)) return null
+        const P = pts as { x: number; y: number }[]
+        const gx = (P[0].x + P[1].x + P[2].x) / 3
+        const gy = (P[0].y + P[1].y + P[2].y) / 3
+        // Bulge each side away from the loop centre: a soft, rounded loop.
+        const ctrl = (i: number, j: number) => {
+          const mx = (P[i].x + P[j].x) / 2
+          const my = (P[i].y + P[j].y) / 2
+          return { x: mx + (mx - gx) * 0.55, y: my + (my - gy) * 0.55 }
+        }
+        const c01 = ctrl(0, 1)
+        const c12 = ctrl(1, 2)
+        const c20 = ctrl(2, 0)
+        const f = (n: number) => n.toFixed(1)
+        const fill = `M${f(P[0].x)} ${f(P[0].y)} Q${f(c01.x)} ${f(c01.y)} ${f(P[1].x)} ${f(P[1].y)} Q${f(c12.x)} ${f(c12.y)} ${f(P[2].x)} ${f(P[2].y)} Q${f(c20.x)} ${f(c20.y)} ${f(P[0].x)} ${f(P[0].y)}Z`
+        const edge = (i: number, j: number, c: { x: number; y: number }) => {
+          const dx = P[j].x - c.x
+          const dy = P[j].y - c.y
+          const d = Math.hypot(dx, dy) || 1
+          const ex = P[j].x - (dx / d) * (dotR + 5)
+          const ey = P[j].y - (dy / d) * (dotR + 5)
+          return `M${f(P[i].x)} ${f(P[i].y)} Q${f(c.x)} ${f(c.y)} ${f(ex)} ${f(ey)}`
+        }
         const dim = focusKey && focusKey !== k
         return (
           <g
@@ -117,10 +140,10 @@ export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, lab
             className={`loop${done ? ' is-done' : ''}${newKeys?.has(k) ? ' is-new' : ''}${dim ? ' is-dim' : ''}`}
             filter={done || newKeys?.has(k) ? 'url(#glow)' : undefined}
           >
-            <polygon points={pts.map((p) => `${p.x},${p.y}`).join(' ')} className="loop-fill" />
-            {loopEdges(l).map(([f, t]) => (
-              <path key={`${f}>${t}`} d={curve(f, t, 0.12)} className="loop-edge" pathLength={1} markerEnd="url(#arrow-loop)" />
-            ))}
+            <path d={fill} className="loop-fill" />
+            <path d={edge(0, 1, c01)} className="loop-edge" pathLength={1} markerEnd="url(#arrow-loop)" />
+            <path d={edge(1, 2, c12)} className="loop-edge" pathLength={1} markerEnd="url(#arrow-loop)" />
+            <path d={edge(2, 0, c20)} className="loop-edge" pathLength={1} markerEnd="url(#arrow-loop)" />
           </g>
         )
       })}

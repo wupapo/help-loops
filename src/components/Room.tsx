@@ -195,7 +195,7 @@ export function Room({ people, loops, commits, meId, big }: Props) {
                 )
               })}
             </p>
-            <p className="fine">Nobody waits for a favour back. Help flows around the triangle.</p>
+            <p className="fine">Nobody waits for a favour back. Help flows around the loop.</p>
           </div>
         </article>
       )}

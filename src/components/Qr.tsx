@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import QRCode from 'qrcode'
+import { LogoShapes } from './Logo'
 
 export function joinUrl() {
   return `${window.location.origin}${window.location.pathname}`
@@ -21,8 +22,8 @@ export function Qr({ url, size = 220 }: { url: string; size?: number }) {
   const q = 2 // quiet zone, in modules
   const total = n + q * 2
 
-  // Clear a centre square for the logo: about 22% of the code.
-  const hole = Math.ceil(n * 0.22) | 1
+  // Clear a centre circle-ish square for the logo: about 27% of the code.
+  const hole = Math.ceil(n * 0.27) | 1
   const h0 = Math.floor((n - hole) / 2)
   const inHole = (r: number, c: number) => r >= h0 - 1 && r < h0 + hole + 1 && c >= h0 - 1 && c < h0 + hole + 1
 
@@ -36,12 +37,13 @@ export function Qr({ url, size = 220 }: { url: string; size?: number }) {
 
   const eye = (r: number, c: number) => (
     <g key={`${r}-${c}`} transform={`translate(${c + q} ${r + q})`}>
-      <rect x="0.5" y="0.5" width="6" height="6" rx="1.9" className="qr-eye-outer" />
-      <rect x="2" y="2" width="3" height="3" rx="0.9" className="qr-eye-inner" />
+      <rect x="0.5" y="0.5" width="6" height="6" rx="2.6" className="qr-eye-outer" />
+      <circle cx="3.5" cy="3.5" r="1.6" className="qr-eye-inner" />
     </g>
   )
 
   const lx = h0 + q
+  const k = (hole * 0.84) / 24
   return (
     <div className="qr" style={{ width: size, height: size }}>
       <svg viewBox={`0 0 ${total} ${total}`} width={size} height={size} role="img" aria-label={`QR code to join: ${url}`}>
@@ -51,12 +53,9 @@ export function Qr({ url, size = 220 }: { url: string; size?: number }) {
         {eye(0, n - 7)}
         {eye(n - 7, 0)}
         <g transform={`translate(${lx} ${lx})`}>
-          <rect width={hole} height={hole} rx={hole * 0.26} className="qr-logo-bg" />
-          <g transform={`translate(${hole / 2} ${hole / 2}) scale(${hole / 24})`}>
-            <path d="M0 -6.6 7.2 5.8H-7.2Z" fill="none" className="qr-logo-mark" strokeWidth="2.1" strokeLinejoin="round" />
-            <circle cx="0" cy="-6.4" r="2.1" className="qr-logo-dot" />
-            <circle cx="7" cy="5.8" r="2.1" className="qr-logo-dot" />
-            <circle cx="-7" cy="5.8" r="2.1" className="qr-logo-dot" />
+          <rect width={hole} height={hole} rx={hole * 0.5} className="qr-logo-bg" />
+          <g transform={`translate(${hole / 2 - 12 * k} ${hole / 2 - 11.6 * k}) scale(${k})`}>
+            <LogoShapes />
           </g>
         </g>
       </svg>

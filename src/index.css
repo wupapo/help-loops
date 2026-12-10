@@ -26,6 +26,7 @@
   --shadow: 0 1px 2px rgba(17, 20, 24, 0.05), 0 8px 24px -12px rgba(17, 20, 24, 0.18);
   --shadow-lg: 0 24px 60px -24px rgba(17, 20, 24, 0.3);
   --topbar: rgba(247, 246, 242, 0.85);
+  --blend: normal;
   color-scheme: light;
 }
 [data-theme='dark'] {
@@ -54,6 +55,7 @@
   --shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
   --shadow-lg: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
   --topbar: rgba(10, 11, 13, 0.82);
+  --blend: screen;
   color-scheme: dark;
 }
 
@@ -120,9 +122,10 @@ p {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 20px;
   background:
-    radial-gradient(500px 380px at 50% 42%, var(--bg-glow-1), transparent 70%),
+    radial-gradient(520px 400px at 50% 42%, var(--bg-glow-1), transparent 70%),
+    radial-gradient(420px 300px at 50% 60%, var(--bg-glow-2), transparent 70%),
     var(--bg);
   cursor: pointer;
   transition:
@@ -131,102 +134,83 @@ p {
 }
 .intro.is-leaving {
   opacity: 0;
-  transform: scale(1.04);
+  transform: scale(1.05);
   pointer-events: none;
 }
 .intro-mark {
-  width: 180px;
-  height: 180px;
+  width: 190px;
+  height: 190px;
   overflow: visible;
+}
+.intro-p {
+  mix-blend-mode: var(--blend);
+  opacity: 0.82;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: intro-in 0.9s var(--ease-spring) both;
+}
+.intro-p.p1 {
+  --fx: 0px;
+  --fy: -150px;
+}
+.intro-p.p2 {
+  --fx: -150px;
+  --fy: 110px;
+  animation-delay: 0.1s;
+}
+.intro-p.p3 {
+  --fx: 150px;
+  --fy: 110px;
+  animation-delay: 0.2s;
+}
+.intro-people {
+  transform-origin: center;
+  animation: intro-breathe 0.6s ease-in-out 1.05s both;
+}
+.intro-ring {
+  fill: none;
+  stroke: var(--give);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transform: rotate(-90deg);
+  animation: intro-draw 0.7s cubic-bezier(0.6, 0, 0.2, 1) 0.75s forwards;
 }
 .intro-burst {
   fill: none;
-  stroke: var(--loop);
+  stroke: var(--give);
   stroke-width: 1.5;
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
-  animation: intro-burst 1s var(--ease-out) 1.2s forwards;
+  animation: intro-burst 1s var(--ease-out) 1.35s forwards;
 }
 .intro-burst.b2 {
-  animation-delay: 1.35s;
-}
-@keyframes intro-burst {
-  0% {
-    opacity: 0.8;
-    transform: scale(0.4);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.6);
-  }
-}
-.intro-dot {
-  fill: var(--text);
-  transform-box: fill-box;
-  transform-origin: center;
-  animation:
-    intro-pop 0.5s var(--ease-spring) both,
-    intro-turn-green 0.3s ease 1.05s forwards;
-}
-.intro-dot.d1 {
-  --fx: -30px;
-  --fy: -160px;
-}
-.intro-dot.d2 {
-  --fx: 160px;
-  --fy: 90px;
-  animation-delay: 0.12s, 1.05s;
-}
-.intro-dot.d3 {
-  --fx: -160px;
-  --fy: 110px;
-  animation-delay: 0.24s, 1.05s;
-}
-.intro-edge {
-  fill: none;
-  stroke: var(--loop);
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: intro-draw 0.32s ease-in-out forwards;
-}
-.intro-edge.e1 {
-  animation-delay: 0.45s;
-}
-.intro-edge.e2 {
-  animation-delay: 0.7s;
-}
-.intro-edge.e3 {
-  animation-delay: 0.95s;
-}
-.intro-fill {
-  fill: var(--loop);
-  opacity: 0;
-  animation: intro-flash 0.9s ease-out 1.15s forwards;
+  stroke: var(--need);
+  animation-delay: 1.5s;
 }
 .intro-word {
   font-family: var(--mono);
   font-weight: 800;
   font-size: 24px;
-  letter-spacing: 0.22em;
-  animation: intro-rise 0.5s var(--ease-out) 1.05s both;
+  letter-spacing: 0.24em;
+  animation: intro-rise 0.5s var(--ease-out) 1.1s both;
 }
 .intro-tag {
   color: var(--muted);
   font-size: 15px;
-  animation: intro-rise 0.5s var(--ease-out) 1.25s both;
+  animation: intro-rise 0.5s var(--ease-out) 1.3s both;
 }
-@keyframes intro-pop {
+@keyframes intro-in {
   from {
-    transform: translate(var(--fx, 0), var(--fy, 0)) scale(0.3);
+    transform: translate(var(--fx), var(--fy)) scale(0.4);
     opacity: 0;
   }
 }
-@keyframes intro-turn-green {
-  to {
-    fill: var(--loop);
+@keyframes intro-breathe {
+  50% {
+    transform: scale(1.08);
   }
 }
 @keyframes intro-draw {
@@ -234,15 +218,14 @@ p {
     stroke-dashoffset: 0;
   }
 }
-@keyframes intro-flash {
+@keyframes intro-burst {
   0% {
-    opacity: 0;
-  }
-  35% {
-    opacity: 0.45;
+    opacity: 0.8;
+    transform: scale(0.6);
   }
   100% {
-    opacity: 0.14;
+    opacity: 0;
+    transform: scale(2.4);
   }
 }
 @keyframes intro-rise {
@@ -283,8 +266,9 @@ p {
   font-size: 14px;
   letter-spacing: 0.1em;
 }
-.brand svg {
-  color: var(--give);
+.logo-shapes circle {
+  mix-blend-mode: var(--blend);
+  opacity: 0.82;
 }
 .topbar-right {
   display: flex;
@@ -1121,20 +1105,17 @@ p {
 }
 .qr-eye-outer {
   fill: none;
-  stroke: #047857;
+  stroke: #121418;
   stroke-width: 1;
 }
 .qr-eye-inner {
   fill: #121418;
 }
 .qr-logo-bg {
-  fill: #121418;
+  fill: #fff;
 }
-.qr-logo-mark {
-  stroke: #34d399;
-}
-.qr-logo-dot {
-  fill: #34d399;
+.qr .logo-shapes circle {
+  mix-blend-mode: normal;
 }
 .qr-title {
   font-weight: 800;

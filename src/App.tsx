@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Intro } from './components/Intro'
 import { Join } from './components/Join'
+import { Logo } from './components/Logo'
 import { MyLoop } from './components/MyLoop'
 import { Room } from './components/Room'
 import { inLoop, loopKey } from './lib/loops'
@@ -86,12 +87,7 @@ export default function App() {
       {intro && <Intro onDone={endIntro} />}
       <header className="topbar">
         <a className="brand" href="#/room" aria-label="HUMAN API, open the room">
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-            <path d="M12 3 21 19H3Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-            <circle cx="12" cy="3.5" r="2" fill="currentColor" />
-            <circle cx="20.5" cy="19" r="2" fill="currentColor" />
-            <circle cx="3.5" cy="19" r="2" fill="currentColor" />
-          </svg>
+          <Logo size={24} />
           HUMAN&nbsp;API
         </a>
         <div className="topbar-right">
@@ -218,8 +214,10 @@ export default function App() {
             className="tab"
             aria-current={route === 'me' || route === 'join' ? 'page' : undefined}
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-              <path d="M12 4 20 18H4Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
+              <circle cx="12" cy="8.6" r="5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <circle cx="8.5" cy="14.8" r="5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <circle cx="15.5" cy="14.8" r="5" fill="none" stroke="currentColor" strokeWidth="1.8" />
             </svg>
             {joined ? 'My loop' : 'Join'}
             {badge && <span className="tab-badge" aria-label="New loop" />}
