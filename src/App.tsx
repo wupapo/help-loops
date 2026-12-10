@@ -73,12 +73,22 @@ export default function App() {
     if (fresh.length) {
       navigator.vibrate?.([80, 60, 80])
       loopFound()
+      if (document.hidden) document.title = '🔁 Your loop is here · HUMAN API'
       if (route !== 'me') setBadge(true)
     }
   }, [myLoopKeys, me, route])
   useEffect(() => {
     if (route === 'me') setBadge(false)
   }, [route])
+  // Restore the tab title once the person looks at the tab again.
+  useEffect(() => {
+    const base = 'HUMAN API · Help loops'
+    const on = () => {
+      if (!document.hidden) document.title = base
+    }
+    document.addEventListener('visibilitychange', on)
+    return () => document.removeEventListener('visibilitychange', on)
+  }, [])
 
   const screen = route === 'screen'
 
@@ -162,6 +172,7 @@ export default function App() {
             {route === 'join' && (
               <Join
                 peopleCount={people.filter((p) => !p.is_sample).length}
+                people={people}
                 onJoined={() => {
                   setPending(true)
                   refresh()

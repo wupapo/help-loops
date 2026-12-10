@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { committedIds, loopKey } from '../lib/loops'
-import type { Commit, Loop, Person } from '../lib/types'
+import { SKILL_COLOR, type Commit, type Loop, type Person } from '../lib/types'
 
 type Props = {
   people: Person[]
@@ -31,7 +31,8 @@ export function firstName(name: string, max = 12) {
 export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, label, compact, tight }: Props) {
   const n = people.length
   const R = n <= 3 ? 110 : 138
-  const dotR = compact ? 22 : n > 40 ? 4.5 : n > 24 ? 6 : 8
+  const dotR = compact ? 22 : n > 40 ? 5 : n > 24 ? 8 : n > 12 ? 12 : 16
+  const initials = !compact && dotR >= 12
 
   const pos = useMemo(() => {
     const m = new Map<string, { x: number; y: number; ang: number }>()
@@ -168,9 +169,14 @@ export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, lab
             className={`dot${isMe ? ' is-me' : ''}${inL ? ' in-loop' : ''}${committed.has(p.id) ? ' is-in' : ''}`}
             style={{ transform: `translate(${q.x}px, ${q.y}px)` }}
           >
-            <circle r={dotR} className="dot-core">
+            <circle r={dotR} className="dot-core" style={compact ? undefined : { fill: SKILL_COLOR[p.give] }}>
               <title>{`${p.name}: gives ${p.give}, needs ${p.need}`}</title>
             </circle>
+            {initials && (
+              <text className="dot-initial" textAnchor="middle" dominantBaseline="central" fontSize={dotR * 0.95}>
+                {p.name.replace(/^Sample\s+/i, '').trim().charAt(0).toUpperCase()}
+              </text>
+            )}
             {isMe && <circle r={dotR + 5} className="dot-me-ring" />}
             {showLabel(p) && (
               <text

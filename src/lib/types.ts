@@ -27,3 +27,15 @@ export type Loop = { a: string; b: string; c: string }
 export type Commit = Loop & { person_id: string }
 
 export type Contact = { person_id: string; contact: string }
+
+/** One colour per skill, so the room map shows who gives what at a glance. */
+export const SKILL_COLOR: Record<Skill, string> = {
+  Design: '#ec4899',
+  Frontend: '#3b82f6',
+  Backend: '#6366f1',
+  AI: '#8b5cf6',
+  Marketing: '#f59e0b',
+  Pitching: '#ef4444',
+  'User testing': '#14b8a6',
+  Korean: '#22c55e',
+}

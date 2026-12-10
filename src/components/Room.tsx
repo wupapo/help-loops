@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { committedIds, loopEdges, loopKey } from '../lib/loops'
-import { SKILLS, type Commit, type Loop, type Person } from '../lib/types'
+import { committedIds, loopEdges, loopKey, wantedProfiles } from '../lib/loops'
+import type { Commit, Loop, Person, Skill } from '../lib/types'
+import { SKILL_ICON } from './Join'
 import { LoopGraph, firstName } from './LoopGraph'
 import { Qr, joinUrl } from './Qr'
 import { InviteSheet } from './InviteSheet'
@@ -50,19 +51,7 @@ export function Room({ people, loops, commits, meId, big }: Props) {
     }
   }, [realLoops, byId])
 
-  // What the room is short of: needs nobody here gives.
-  const demand = useMemo(() => {
-    const need = new Map<string, number>()
-    const give = new Map<string, number>()
-    real.forEach((p) => {
-      need.set(p.need, (need.get(p.need) ?? 0) + 1)
-      give.set(p.give, (give.get(p.give) ?? 0) + 1)
-    })
-    return SKILLS.map((s) => ({ s, need: need.get(s) ?? 0, give: give.get(s) ?? 0 }))
-      .filter((x) => x.need > x.give)
-      .sort((a, b) => b.need - b.give - (a.need - a.give))
-      .slice(0, 3)
-  }, [real])
+  const wanted = useMemo(() => wantedProfiles(people), [people])
 
   const url = joinUrl()
   const [inviteOpen, setInviteOpen] = useState(false)
@@ -101,7 +90,7 @@ export function Room({ people, loops, commits, meId, big }: Props) {
               {!big && (
                 <div className="qr-actions">
                   <button type="button" className="btn btn-primary btn-sm" onClick={() => setInviteOpen(true)}>
-                    Invite friends
+                    Invite
                   </button>
                 </div>
               )}
@@ -123,20 +112,26 @@ export function Room({ people, loops, commits, meId, big }: Props) {
             </div>
           </dl>
 
-          {demand.length > 0 && (
-            <div className="demand">
-              <p className="demand-title">The room needs</p>
+          {wanted.length > 0 && (
+            <div className="wanted">
+              <p className="wanted-title">
+                <span className="live-dot" aria-hidden /> Wanted right now
+              </p>
               <ul>
-                {demand.map((d) => (
-                  <li key={d.s}>
-                    <span>{d.s}</span>
-                    <span className="demand-n">
-                      {d.need} need · {d.give} give
+                {wanted.map((w) => (
+                  <li key={`${w.need}|${w.give}`}>
+                    <span className="wanted-who">
+                      Needs <b>{SKILL_ICON[w.need as Skill]} {w.need}</b>
+                      <br />
+                      gives <b>{SKILL_ICON[w.give as Skill]} {w.give}</b>
+                    </span>
+                    <span className="wanted-n">
+                      closes <b>{w.closes}</b> {w.closes === 1 ? 'loop' : 'loops'}
                     </span>
                   </li>
                 ))}
               </ul>
-              <p className="fine">Good at one of these? You'll close loops fast.</p>
+              <p className="fine">That's you? Scan and join: your loop is waiting.</p>
             </div>
           )}
         </aside>
@@ -160,7 +155,7 @@ export function Room({ people, loops, commits, meId, big }: Props) {
             )}
           </div>
           <p className="legend">
-            <span className="lg lg-dot" /> person
+            <span className="lg lg-dot" /> colour = what they give
             <span className="lg lg-faint" /> could help
             <span className="lg lg-loop" /> loop
             <span className="lg lg-done" /> all three in

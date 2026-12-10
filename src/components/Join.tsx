@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { joinRoom } from '../lib/actions'
 import { tap } from '../lib/sound'
-import { SKILLS, type Skill } from '../lib/types'
+import { SKILLS, type Person, type Skill } from '../lib/types'
 
-type Props = { onJoined: () => void; peopleCount: number }
+type Props = { onJoined: () => void; peopleCount: number; people: Person[] }
 
 export const SKILL_ICON: Record<Skill, string> = {
   Design: '🎨',
@@ -23,12 +23,16 @@ function SkillGrid({
   blocked,
   kind,
   onPick,
+  counts,
 }: {
   value: Skill | null
   blocked?: Skill | null
   kind: 'give' | 'need'
   onPick: (s: Skill) => void
+  /** Live counts: for give, how many need it; for need, how many give it. */
+  counts: Map<Skill, number>
 }) {
+  const top = Math.max(0, ...counts.values())
   return (
     <div className={`tiles tiles-${kind}`} role="radiogroup">
       {SKILLS.map((s) => {
@@ -47,7 +51,13 @@ function SkillGrid({
               {SKILL_ICON[s]}
             </span>
             <span className="tile-label">{s}</span>
-            {off && <span className="tile-note">You give this</span>}
+            {off ? (
+              <span className="tile-note">You give this</span>
+            ) : (counts.get(s) ?? 0) > 0 ? (
+              <span className={`tile-count${top >= 2 && counts.get(s) === top ? ' is-top' : ''}`}>
+                {counts.get(s)} {kind === 'give' ? 'need' : 'give'}
+              </span>
+            ) : null}
           </button>
         )
       })}
@@ -55,7 +65,14 @@ function SkillGrid({
   )
 }
 
-export function Join({ onJoined, peopleCount }: Props) {
+export function Join({ onJoined, peopleCount, people }: Props) {
+  const real = people.filter((p) => !p.is_sample)
+  const needCounts = new Map<Skill, number>()
+  const giveCounts = new Map<Skill, number>()
+  real.forEach((p) => {
+    needCounts.set(p.need, (needCounts.get(p.need) ?? 0) + 1)
+    giveCounts.set(p.give, (giveCounts.get(p.give) ?? 0) + 1)
+  })
   const [step, setStep] = useState(0)
   const [give, setGive] = useState<Skill | null>(null)
   const [need, setNeed] = useState<Skill | null>(null)
@@ -147,8 +164,11 @@ export function Join({ onJoined, peopleCount }: Props) {
             <h2 className="q">
               What can you <span className="give-word">give</span>?
             </h2>
-            <p className="q-sub">Something you could help with in 15 minutes today.</p>
-            <SkillGrid kind="give" value={give} onPick={pick((s) => {
+            <p className="q-sub">
+              Something you could help with in 15 minutes today.
+              {real.length > 0 && ' Numbers show who in the room needs it.'}
+            </p>
+            <SkillGrid kind="give" counts={needCounts} value={give} onPick={pick((s) => {
               setGive(s)
               if (need === s) setNeed(null)
             }, 1)} />
@@ -160,8 +180,11 @@ export function Join({ onJoined, peopleCount }: Props) {
             <h2 className="q">
               What do you <span className="need-word">need</span>?
             </h2>
-            <p className="q-sub">The one thing that would move your project forward.</p>
-            <SkillGrid kind="need" value={need} blocked={give} onPick={pick(setNeed, 2)} />
+            <p className="q-sub">
+              The one thing that would move your project forward.
+              {real.length > 0 && ' Numbers show who in the room gives it.'}
+            </p>
+            <SkillGrid kind="need" counts={giveCounts} value={need} blocked={give} onPick={pick(setNeed, 2)} />
           </>
         )}
 

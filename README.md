@@ -1,23 +1,18 @@
-<h1 align="center">
-  <img src="public/favicon.svg" width="40" align="center" alt="" />&nbsp;HUMAN API
-</h1>
+<a href="https://humanapi.pages.dev"><img src="docs/banner.png" width="100%" alt="HUMAN API. Everyone gives. Everyone gets. Pick one thing you give and one thing you need. We find your loop of three. Try it live at humanapi.pages.dev" /></a>
 
 <p align="center">
-  <b>Everyone gives. Everyone gets.</b><br />
-  Pick one thing you can give and one thing you need. We find loops of three people who help each other.
+  <a href="https://humanapi.pages.dev"><b>▶ Try it live</b></a> ·
+  <a href="#how-it-works"><b>How it works</b></a> ·
+  <a href="#privacy-and-safety"><b>Privacy</b></a> ·
+  <a href="#run-locally"><b>Run it yourself</b></a>
 </p>
 
-<p align="center">
-  <a href="https://humanapi.pages.dev"><b>Open the live app →</b></a>
-</p>
-
-<p align="center">
-  <img src="docs/how-it-works.svg" width="100%" alt="How a loop works: Mina gives Design to Joon, Joon gives Backend to Lee, Lee gives Marketing to Mina. Scan and pick, the loop lights up, all tap I'm in, contacts unlock." />
-</p>
-
-<p align="center"><sub>Built for Supabase Builder Day Seoul · 10 December 2026</sub></p>
+> **Networking fails when I need you, but you don't need me.**
+> HUMAN API fixes that with loops of three: A helps B, B helps C, C helps A. Nobody waits for a favour back.
 
 ## How it works
+
+<p align="center"><img src="docs/how-it-works.svg" width="100%" alt="Mina gives Design to Joon, Joon gives Backend to Lee, Lee gives Marketing to Mina." /></p>
 
 1. Scan the QR code on the room screen.
 2. Pick one **give** and one **need**, add your name and a private contact.

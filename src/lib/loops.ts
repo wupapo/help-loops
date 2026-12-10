@@ -64,3 +64,30 @@ export function nearMiss(me: Person, people: Person[]): Near {
 
   return { kind: 'none' }
 }
+
+export type Wanted = { need: string; give: string; closes: number }
+
+/**
+ * Profiles that would close a loop right now. For every chain A helps B with no C yet,
+ * the missing C needs B.give and gives A.need. Ranked by how many loops one such person closes.
+ */
+export function wantedProfiles(people: Person[], limit = 4): Wanted[] {
+  const real = people.filter((p) => !p.is_sample)
+  const has = (need: string, give: string) => real.some((p) => p.need === need && p.give === give)
+  const tally = new Map<string, number>()
+  for (const a of real)
+    for (const b of real) {
+      if (a.id === b.id || b.need !== a.give) continue
+      if (b.give === a.need) continue // C would need and give the same skill: not allowed
+      if (has(b.give, a.need)) continue // already closable
+      const k = `${b.give}|${a.need}`
+      tally.set(k, (tally.get(k) ?? 0) + 1)
+    }
+  return [...tally.entries()]
+    .map(([k, closes]) => {
+      const [need, give] = k.split('|')
+      return { need, give, closes }
+    })
+    .sort((x, y) => y.closes - x.closes)
+    .slice(0, limit)
+}
