@@ -96,11 +96,6 @@ export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, lab
 
       <circle cx={C} cy={C} r={R} className="ring" />
 
-      {n === 0 && (
-        <text x={C} y={C} className="empty-text" textAnchor="middle" dominantBaseline="middle">
-          Waiting for the first dot
-        </text>
-      )}
 
       <g className="potential">
         {potential.map(([g, r]) => (

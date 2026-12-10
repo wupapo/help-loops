@@ -451,10 +451,9 @@ p {
   padding: 14px;
   margin: 0 -14px;
   border-radius: var(--r-lg);
-  background: rgba(18, 20, 24, 0.9);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--surface);
   border: 1px solid var(--line);
+  box-shadow: 0 -12px 30px -10px rgba(0, 0, 0, 0.7);
   text-align: center;
 }
 
@@ -802,8 +801,10 @@ p {
   position: absolute;
   left: 0;
   right: 0;
-  top: 56%;
+  top: 50%;
+  transform: translateY(-50%);
   text-align: center;
+  line-height: 1.6;
   font-size: 13px;
   color: var(--faint);
 }
@@ -903,9 +904,10 @@ p {
   stroke: var(--line);
   stroke-dasharray: 2 6;
 }
-.empty-text {
-  fill: var(--muted);
+.graph-empty strong {
+  color: var(--muted);
   font-size: 15px;
+  font-weight: 600;
 }
 .potential path {
   fill: none;
@@ -1053,6 +1055,16 @@ p {
 }
 .is-screen .graph-wrap {
   max-width: 760px;
+}
+.screen-title h1 {
+  font-size: 38px;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-weight: 750;
+}
+.screen-title .lede {
+  margin-top: 10px;
+  font-size: 15px;
 }
 .is-screen .stats dd {
   font-size: 40px;

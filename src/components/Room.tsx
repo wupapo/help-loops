@@ -75,6 +75,16 @@ export function Room({ people, loops, commits, meId, big }: Props) {
 
       <div className="room-grid">
         <aside className="room-side">
+          {big && (
+            <div className="screen-title">
+              <h1>
+                Everyone gives.
+                <br />
+                <span className="accent">Everyone gets.</span>
+              </h1>
+              <p className="lede">Pick one thing you give and one you need. We find loops of three.</p>
+            </div>
+          )}
           <div className="qr-card">
             <Qr url={url} size={big ? 260 : 180} />
             <div>
@@ -126,7 +136,13 @@ export function Room({ people, loops, commits, meId, big }: Props) {
               newKeys={newKeys}
               label={`${real.length} people, ${realLoops.length} loops`}
             />
-            {real.length === 0 && <p className="graph-empty">Scan the code. Your dot shows up here.</p>}
+            {real.length === 0 && (
+              <p className="graph-empty">
+                <strong>Waiting for the first dot</strong>
+                <br />
+                Scan the code. Your dot shows up here.
+              </p>
+            )}
           </div>
           <p className="legend">
             <span className="lg lg-dot" /> person

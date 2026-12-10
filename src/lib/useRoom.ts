@@ -89,11 +89,14 @@ export function useRoom(): RoomState {
 
   // Realtime, with refresh on (re)connect.
   useEffect(() => {
+    let stale = false
+    // Unique topic per mount: StrictMode and HMR remount, and a reused topic stays closed.
     const ch = supabase
-      .channel('room')
+      .channel(`room-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'people' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'loop_commits' }, refresh)
       .subscribe((s) => {
+        if (stale) return
         if (s === 'SUBSCRIBED') {
           setLive('live')
           refresh()
@@ -102,6 +105,7 @@ export function useRoom(): RoomState {
         }
       })
     return () => {
+      stale = true
       supabase.removeChannel(ch)
     }
   }, [refresh])
