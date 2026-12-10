@@ -8,6 +8,7 @@ import { People } from './components/People'
 import { PersonSheet } from './components/PersonSheet'
 import { buildInbox, lastSeen } from './lib/inbox'
 import type { Person } from './lib/types'
+import { PreviewLoop } from './dev/PreviewLoop'
 import { Room } from './components/Room'
 import { inLoop, loopKey } from './lib/loops'
 import { loopFound, setSoundOn, soundOn, unlockAudio } from './lib/sound'
@@ -241,6 +242,7 @@ export default function App() {
             {route === 'people' && (
               <People me={me} people={people} loops={loops} likes={likes} onOpen={openPerson} onChanged={refresh} />
             )}
+            {import.meta.env.DEV && window.location.hash === '#/dev-loop' && <PreviewLoop />}
             {route === 'inbox' && <Inbox items={inbox} joined={joined} onOpen={openPerson} onSeen={onSeen} />}
           </>
         )}

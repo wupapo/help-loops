@@ -24,7 +24,6 @@ export function Room({ people, loops, commits, meId, big, onPick }: Props) {
   const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people])
   const sampleIds = useMemo(() => new Set(samples.map((p) => p.id)), [samples])
   const realLoops = useMemo(() => loops.filter((l) => !sampleIds.has(l.a)), [loops, sampleIds])
-  const sampleLoops = useMemo(() => loops.filter((l) => sampleIds.has(l.a)), [loops, sampleIds])
   const done = realLoops.filter((l) => committedIds(l, commits).size === 3).length
 
   // Light up loops that appear while we watch (not the ones already there on load).
@@ -54,11 +53,9 @@ export function Room({ people, loops, commits, meId, big, onPick }: Props) {
   }, [realLoops, byId])
 
   const wanted = useMemo(() => wantedProfiles(people), [people])
-  // Live = real people only. Demo = the labeled Sample people, who only loop with each other.
-  const [mode, setMode] = useState<'live' | 'demo'>('live')
-  const demo = mode === 'demo'
-  const shown = demo ? samples : real
-  const shownLoops = demo ? sampleLoops : realLoops
+  // The room shows real people only.
+  const shown = real
+  const shownLoops = realLoops
   const [focus, setFocus] = useState<string | null>(null)
 
   const url = joinUrl()
@@ -116,11 +113,11 @@ export function Room({ people, loops, commits, meId, big, onPick }: Props) {
             </div>
             <div>
               <dt>Unlocked</dt>
-              <dd>{demo ? 0 : done}</dd>
+              <dd>{done}</dd>
             </div>
           </dl>
 
-          {!demo && wanted.length > 0 && (
+          {wanted.length > 0 && (
             <div className="wanted">
               <p className="wanted-title">
                 <span className="live-dot" aria-hidden /> Wanted right now
@@ -145,29 +142,13 @@ export function Room({ people, loops, commits, meId, big, onPick }: Props) {
         </aside>
 
         <div className="room-main">
-          {!big && (
-            <div className="seg room-seg" role="tablist" aria-label="Which room">
-              <button role="tab" aria-selected={!demo} onClick={() => { setMode('live'); setFocus(null) }}>
-                <span className="live-dot" aria-hidden /> Live room · {real.length}
-              </button>
-              <button role="tab" aria-selected={demo} onClick={() => { setMode('demo'); setFocus(null) }}>
-                Demo room · {samples.length}
-              </button>
-            </div>
-          )}
-          {demo && (
-            <p className="demo-note">
-              <b>Sample people, not real.</b> This is how a busy room looks. Samples never loop with real
-              people and can't be liked.
-            </p>
-          )}
           <div className="graph-wrap">
             <LoopGraph
               people={shown}
               loops={shownLoops}
               commits={commits}
-              meId={demo ? null : meId}
-              newKeys={demo ? undefined : newKeys}
+              meId={meId}
+              newKeys={newKeys}
               focusKey={focus}
               onPick={onPick}
               label={`${shown.length} people, ${shownLoops.length} loops`}
@@ -190,10 +171,9 @@ export function Room({ people, loops, commits, meId, big, onPick }: Props) {
             loops={shownLoops}
             byId={byId}
             commits={commits}
-            demo={demo}
             focus={focus}
             onFocus={setFocus}
-            onTryDemo={() => setMode('demo')}
+            onInvite={() => setInviteOpen(true)}
           />
         </div>
       </div>
@@ -206,18 +186,16 @@ function LoopList({
   loops,
   byId,
   commits,
-  demo,
   focus,
   onFocus,
-  onTryDemo,
+  onInvite,
 }: {
   loops: Loop[]
   byId: Map<string, Person>
   commits: Commit[]
-  demo: boolean
   focus: string | null
   onFocus: (k: string | null) => void
-  onTryDemo: () => void
+  onInvite: () => void
 }) {
   const short = (id: string) => firstName((byId.get(id)?.name ?? '?').replace(/^Sample\s+/i, ''))
   const sorted = [...loops].sort((x, y) => committedIds(y, commits).size - committedIds(x, commits).size)
@@ -236,11 +214,9 @@ function LoopList({
       {loops.length === 0 ? (
         <div className="loops-empty">
           <p className="fine">No loops yet. Each new person makes one more likely.</p>
-          {!demo && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={onTryDemo}>
-              See a busy demo room
-            </button>
-          )}
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onInvite}>
+            Invite people
+          </button>
         </div>
       ) : (
         <ul className="loops-list">

@@ -4,7 +4,8 @@ import { committedIds, inLoop, loopKey, nearMiss, roles } from '../lib/loops'
 import type { Commit, Loop, Person } from '../lib/types'
 import { LoopGraph, firstName } from './LoopGraph'
 import { joinUrl } from './Qr'
-import { makeCard, shareCardBlob } from '../lib/card'
+import { makeCard, makeLoopCard, shareBlob, shareCardBlob } from '../lib/card'
+import { SKILL_COLOR } from '../lib/types'
 import { InviteSheet } from './InviteSheet'
 import { SKILL_ICON } from './Join'
 import { unlocked } from '../lib/sound'
@@ -18,20 +19,47 @@ type Props = {
   onChanged: () => void
 }
 
-function ContactValue({ value }: { value: string }) {
-  const v = value.trim()
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return <a href={`mailto:${v}`}>{v}</a>
-  if (/^https?:\/\/\S+$/i.test(v)) {
-    return (
-      <a href={v} target="_blank" rel="noopener noreferrer">
-        {v.replace(/^https?:\/\//i, '')}
-      </a>
-    )
-  }
-  return <span>{v}</span>
+/** Turn a free-text contact into the best one-tap action. */
+function contactAction(raw: string): { href: string; label: string } | null {
+  const v = raw.trim()
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return { href: `mailto:${v}`, label: 'Email' }
+  if (/^https?:\/\/\S+$/i.test(v)) return { href: v, label: 'Open' }
+  const ig = v.match(/(?:instagram\.com\/|^ig[:\s]*@?|^@)([A-Za-z0-9._]{2,30})$/i)
+  if (ig) return { href: `https://instagram.com/${ig[1]}`, label: 'Instagram' }
+  const tel = v.replace(/[\s()-]/g, '')
+  if (/^\+?\d{8,15}$/.test(tel)) return { href: `tel:${tel}`, label: 'Call' }
+  return null
 }
 
-function CopyButton({ text }: { text: string }) {
+function ContactRow({ p, value, hello }: { p: Person; value?: string; hello: string }) {
+  const action = value ? contactAction(value) : null
+  return (
+    <div className="contact-row">
+      <div className="contact-main">
+        <p className="contact-name">{p.name}</p>
+        <p className="contact-value">{value ?? 'Loading…'}</p>
+      </div>
+      {value && (
+        <div className="contact-actions">
+          {action && (
+            <a className="btn btn-primary btn-sm" href={action.href} target="_blank" rel="noopener noreferrer">
+              {action.label}
+            </a>
+          )}
+          <CopyButton text={value} />
+        </div>
+      )}
+      {value && (
+        <div className="hello">
+          <p className="hello-text">“{hello}”</p>
+          <CopyButton text={hello} label="Copy hello" />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
   const [done, setDone] = useState(false)
   return (
     <button
@@ -47,7 +75,7 @@ function CopyButton({ text }: { text: string }) {
         }
       }}
     >
-      {done ? 'Copied' : 'Copy'}
+      {done ? 'Copied ✓' : label}
     </button>
   )
 }
@@ -135,7 +163,7 @@ function MyCard({ me, status }: { me: Person; status: string }) {
   )
 }
 
-function LoopCard({
+export function LoopCard({
   loop,
   me,
   byId,
@@ -161,13 +189,55 @@ function LoopCard({
   const done = count === 3
   // Celebrate the moment the third person taps in (not on reload of a done loop).
   const wasDone = useRef(done)
+  const [celebrate, setCelebrate] = useState(false)
   useEffect(() => {
     if (done && !wasDone.current) {
       unlocked()
       navigator.vibrate?.([60, 40, 60, 40, 120])
+      setCelebrate(true)
     }
     wasDone.current = done
   }, [done])
+
+  // The loop poster: all three around one ring. Redrawn when consent changes.
+  const [poster, setPoster] = useState<{ url: string; blob: Blob } | null>(null)
+  const order = [loop.a, loop.b, loop.c].map((id) => byId.get(id))
+  const orderKey = order.map((p) => p?.id).join()
+  useEffect(() => {
+    if (order.some((p) => !p)) return
+    let url: string | null = null
+    let live = true
+    makeLoopCard({
+      people: (order as Person[]).map((p) => ({
+        name: p.name,
+        give: p.give,
+        need: p.need,
+        color: SKILL_COLOR[p.give],
+        icon: SKILL_ICON[p.give],
+      })),
+      done,
+      inCount: count,
+      url: joinUrl(),
+    }).then((blob) => {
+      if (!live) return
+      url = URL.createObjectURL(blob)
+      setPoster({ url, blob })
+    })
+    return () => {
+      live = false
+      if (url) URL.revokeObjectURL(url)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderKey, done, count])
+  const sharePoster = () =>
+    poster &&
+    shareBlob(
+      poster.blob,
+      'our-help-loop.png',
+      done
+        ? `🔁 We closed a help loop! Everyone gives, everyone gets. Find yours: ${joinUrl()}`
+        : `🔁 We're a help loop of three, ${count}/3 in. Find yours: ${joinUrl()}`,
+    )
   if (!out || !inn) return null
 
   // Order the mini graph so "you" sit on top: me -> helps -> helpedBy.
@@ -259,20 +329,85 @@ function LoopCard({
       )}
 
       {done && (
-        <div className="unlocked">
-          <p className="unlocked-title">Loop complete. Say hi.</p>
-          {[out, inn].map((p) => {
-            const c = contacts.get(p.id)
-            return (
-              <div key={p.id} className="contact-row">
-                <div>
-                  <p className="contact-name">{p.name}</p>
-                  <p className="contact-value">{c ? <ContactValue value={c} /> : 'Loading…'}</p>
-                </div>
-                {c && <CopyButton text={c} />}
-              </div>
-            )
-          })}
+        <div className="unlocked" id="contacts">
+          <p className="unlocked-title">🔓 Loop complete. Say hi.</p>
+          <ContactRow
+            p={out}
+            value={contacts.get(out.id)}
+            hello={`Hi ${firstName(out.name)}! HUMAN API put us in a loop: I can help you with ${me.give}. Where are you? Let's meet for 10 minutes.`}
+          />
+          <ContactRow
+            p={inn}
+            value={contacts.get(inn.id)}
+            hello={`Hi ${firstName(inn.name)}! HUMAN API put us in a loop: you could help me with ${me.need}, and I'm helping ${firstName(out.name)}. Got 10 minutes?`}
+          />
+        </div>
+      )}
+
+      <div className="poster">
+        <div className="poster-frame">
+          {poster ? (
+            <img src={poster.url} alt="Your loop poster: the three of you around one ring" />
+          ) : (
+            <div className="card-skel" aria-busy="true" />
+          )}
+        </div>
+        <div className="poster-side">
+          <p className="poster-title">{done ? 'Show off your loop' : 'Your loop poster'}</p>
+          <p className="fine">
+            {done
+              ? 'Post it. Every share brings in people who close the next loop.'
+              : 'Share it to nudge the others to tap “I’m in”.'}
+          </p>
+          <button type="button" className="btn btn-primary btn-sm" disabled={!poster} onClick={sharePoster}>
+            Share our loop
+          </button>
+        </div>
+      </div>
+
+      {celebrate && (
+        <div className="celebrate" role="dialog" aria-modal="true" aria-label="Loop complete" onClick={() => setCelebrate(false)}>
+          <div className="celebrate-inner" onClick={(e) => e.stopPropagation()}>
+            <svg className="celebrate-mark" viewBox="-60 -60 120 120" aria-hidden>
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => (
+                <circle
+                  key={i}
+                  className="spark"
+                  r="3"
+                  cx={Math.cos((i * Math.PI) / 6) * 52}
+                  cy={Math.sin((i * Math.PI) / 6) * 52}
+                  style={{ animationDelay: `${i * 30}ms`, fill: ['#22c55e', '#fbbf24', '#818cf8'][i % 3] }}
+                />
+              ))}
+              {order.map((p, i) => (
+                <circle
+                  key={p?.id ?? i}
+                  className={`cel-p cel-${i}`}
+                  r="18"
+                  cx={[0, -11.1, 11.1][i]}
+                  cy={[-12.4, 6.4, 6.4][i]}
+                  fill={p ? SKILL_COLOR[p.give] : '#ccc'}
+                />
+              ))}
+            </svg>
+            <h2>Loop complete!</h2>
+            <p>
+              You, {firstName(out.name)} and {firstName(inn.name)} all said yes. Contacts are unlocked.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary btn-block btn-lg"
+              onClick={() => {
+                setCelebrate(false)
+                window.setTimeout(() => document.getElementById('contacts')?.scrollIntoView({ behavior: 'smooth' }), 100)
+              }}
+            >
+              See contacts
+            </button>
+            <button type="button" className="btn btn-secondary btn-block" onClick={sharePoster} disabled={!poster}>
+              Share our loop
+            </button>
+          </div>
         </div>
       )}
     </article>

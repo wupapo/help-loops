@@ -2310,3 +2310,162 @@ p {
 .loop:not(.is-dim) .loop-edge {
   transition: opacity 0.3s ease;
 }
+
+/* ============ loop poster ============ */
+.poster {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 16px;
+  align-items: center;
+  padding: 14px;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+.poster-frame {
+  border-radius: 14px;
+  overflow: hidden;
+  transform: rotate(-3deg);
+  box-shadow: 0 0 0 1px var(--line), var(--shadow-lg);
+}
+.poster-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.poster-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.poster-title {
+  font-weight: 800;
+  font-size: 16px;
+}
+
+/* ============ contacts ============ */
+.contact-row {
+  flex-wrap: wrap;
+}
+.contact-main {
+  min-width: 0;
+  flex: 1;
+}
+.contact-actions {
+  display: flex;
+  gap: 6px;
+}
+.hello {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-2);
+}
+.hello-text {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* ============ celebration ============ */
+.celebrate {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(500px 400px at 50% 40%, color-mix(in srgb, var(--give) 30%, transparent), transparent 70%),
+    color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fade-in 0.3s ease both;
+}
+.celebrate-inner {
+  width: min(100%, 380px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.celebrate-inner h2 {
+  font-size: 34px;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  animation: intro-rise 0.5s var(--ease-out) 0.5s both;
+}
+.celebrate-inner p {
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.45;
+  margin-bottom: 8px;
+  animation: intro-rise 0.5s var(--ease-out) 0.65s both;
+}
+.celebrate-mark {
+  width: 200px;
+  height: 200px;
+  overflow: visible;
+}
+.cel-p {
+  opacity: 0.85;
+  mix-blend-mode: var(--blend);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cel-in 0.8s var(--ease-spring) both;
+}
+.cel-0 {
+  --fy: -120px;
+}
+.cel-1 {
+  --fx: -120px;
+  --fy: 90px;
+  animation-delay: 0.08s;
+}
+.cel-2 {
+  --fx: 120px;
+  --fy: 90px;
+  animation-delay: 0.16s;
+}
+@keyframes cel-in {
+  from {
+    transform: translate(var(--fx, 0), var(--fy, 0)) scale(0.3);
+    opacity: 0;
+  }
+}
+.spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: spark 1s var(--ease-out) 0.6s both;
+}
+@keyframes spark {
+  0% {
+    opacity: 1;
+    transform: scale(0.2);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.8) translate(0, 0);
+  }
+}
+.contact-row .contact-main {
+  flex-basis: 100%;
+}
+.contact-row .contact-value {
+  overflow-wrap: anywhere;
+}
+.contact-row .contact-actions {
+  flex-basis: 100%;
+}
+.contact-row .contact-actions .btn {
+  flex: 1;
+}
