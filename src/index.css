@@ -1483,3 +1483,11 @@ p {
 .graph-compact .dot.in-loop .dot-core {
   stroke-width: 8;
 }
+
+.me-actions {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}

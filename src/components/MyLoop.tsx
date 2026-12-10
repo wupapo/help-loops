@@ -3,7 +3,8 @@ import { commitToLoop } from '../lib/actions'
 import { committedIds, inLoop, loopKey, nearMiss, roles } from '../lib/loops'
 import type { Commit, Loop, Person } from '../lib/types'
 import { LoopGraph, firstName } from './LoopGraph'
-import { shareInvite } from './Qr'
+import { joinUrl, shareInvite } from './Qr'
+import { shareCard } from '../lib/card'
 import { SKILL_ICON } from './Join'
 import { unlocked } from '../lib/sound'
 
@@ -222,6 +223,38 @@ export function MyLoop({ me, people, loops, commits, contacts, onChanged }: Prop
   const [idx, setIdx] = useState(0)
   const current = mine[Math.min(idx, mine.length - 1)]
   const near = useMemo(() => nearMiss(me, people), [me, people])
+  const [cardBusy, setCardBusy] = useState(false)
+  const [cardMsg, setCardMsg] = useState<string | null>(null)
+
+  async function onShareCard() {
+    setCardBusy(true)
+    setCardMsg(null)
+    let status = 'Looking for my loop of three'
+    if (current) {
+      const { helps, helpedBy } = roles(current, me.id)
+      const names = [byId.get(helps), byId.get(helpedBy)].map((p) => firstName(p?.name ?? '?'))
+      status =
+        committedIds(current, commits).size === 3
+          ? `Loop complete with ${names.join(' & ')} ✓`
+          : `In a loop with ${names.join(' & ')}`
+    }
+    try {
+      const r = await shareCard({
+        name: me.name,
+        give: me.give,
+        need: me.need,
+        giveIcon: SKILL_ICON[me.give],
+        needIcon: SKILL_ICON[me.need],
+        status,
+        url: joinUrl(),
+      })
+      if (r === 'downloaded') setCardMsg('Card saved. Post it to your story.')
+    } catch {
+      setCardMsg('Could not make the card.')
+    } finally {
+      setCardBusy(false)
+    }
+  }
 
   return (
     <section className="me">
@@ -236,6 +269,15 @@ export function MyLoop({ me, people, loops, commits, contacts, onChanged }: Prop
             {SKILL_ICON[me.need]} Needs {me.need}
           </span>
         </p>
+        <div className="me-actions">
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onShareCard} disabled={cardBusy}>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
+              <path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {cardBusy ? 'Making card…' : 'Share my card'}
+          </button>
+          {cardMsg && <span className="fine">{cardMsg}</span>}
+        </div>
       </header>
 
       {current ? (
