@@ -107,6 +107,13 @@ export function Join({ onJoined, peopleCount }: Props) {
             <strong>loop of three</strong>: you help someone, they help a third person, and that
             person helps you.
           </p>
+          <img
+            className="how-img"
+            src="/how-it-works.svg"
+            width={720}
+            height={456}
+            alt="Mina gives Design to Joon, Joon gives Backend to Lee, Lee gives Marketing to Mina. Everyone gives, everyone gets."
+          />
           {peopleCount > 0 && (
             <p className="room-pill">
               <span className="live-dot" aria-hidden /> {peopleCount}{' '}

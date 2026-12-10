@@ -1,11 +1,20 @@
+<div align="center">
+
+<img src="public/favicon.svg" width="72" alt="HUMAN API logo: three overlapping circles" />
+
 # HUMAN API · Help loops
 
 **Networking fails when I need you, but you don't need me.**
+Pick one thing you can give and one thing you need. HUMAN API finds three-person loops:
+A helps B, B helps C, C helps A. **Everyone gives. Everyone gets.**
 
-Each person picks one thing they can give and one thing they need. HUMAN API finds three-person loops:
-A helps B, B helps C, C helps A. Everyone gives. Everyone gets.
+<img src="docs/demo.gif" width="300" alt="App demo: intro animation, join screen, live room with QR code" />
+&nbsp;&nbsp;
+<img src="docs/how-it-works.svg" width="520" alt="How a loop works: Mina gives Design to Joon, Joon gives Backend to Lee, Lee gives Marketing to Mina" />
 
 Built for Supabase Builder Day Seoul, 10 December 2026.
+
+</div>
 
 ## How it works
 
@@ -25,6 +34,14 @@ so you can invite that person with one tap.
 | `#/me` | Your loop, consent status, unlocked contacts, shareable story card |
 | `#/room` | Live map, QR, stats, what the room needs |
 | `#/screen` | Projector version of the room |
+
+## What makes it different
+
+- **Loops, not swaps.** Most networking only works when two people need each other. Loops of three
+  make far more matches possible from the same room.
+- **Consent first.** Contacts unlock only when all three tap "I'm in", enforced in the database, not the UI.
+- **Live room.** Dots, loops and unlocks appear on every screen in real time, with a projector view.
+- **Built to spread.** Branded QR, a "who is missing" invite, and a story-sized share card.
 
 ## Stack
 
