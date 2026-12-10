@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { commitToLoop } from '../lib/actions'
 import { committedIds, inLoop, loopKey, nearMiss, roles } from '../lib/loops'
 import type { Commit, Loop, Person } from '../lib/types'
 import { LoopGraph, firstName } from './LoopGraph'
 import { shareInvite } from './Qr'
+import { SKILL_ICON } from './Join'
+import { unlocked } from '../lib/sound'
 
 type Props = {
   me: Person
@@ -91,6 +93,15 @@ function LoopCard({
   const count = inIds.size
   const imIn = inIds.has(me.id)
   const done = count === 3
+  // Celebrate the moment the third person taps in (not on reload of a done loop).
+  const wasDone = useRef(done)
+  useEffect(() => {
+    if (done && !wasDone.current) {
+      unlocked()
+      navigator.vibrate?.([60, 40, 60, 40, 120])
+    }
+    wasDone.current = done
+  }, [done])
   if (!out || !inn) return null
 
   // Order the mini graph so "you" sit on top: me -> helps -> helpedBy.
@@ -218,8 +229,12 @@ export function MyLoop({ me, people, loops, commits, contacts, onChanged }: Prop
         <p className="eyebrow">Your card</p>
         <h1>{me.name}</h1>
         <p className="me-skills">
-          <span className="tag give">Gives {me.give}</span>
-          <span className="tag get">Needs {me.need}</span>
+          <span className="tag give">
+            {SKILL_ICON[me.give]} Gives {me.give}
+          </span>
+          <span className="tag get">
+            {SKILL_ICON[me.need]} Needs {me.need}
+          </span>
         </p>
       </header>
 

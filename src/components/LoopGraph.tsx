@@ -10,6 +10,8 @@ type Props = {
   newKeys?: Set<string>
   focusKey?: string | null
   label?: string
+  /** Small thumbnail: fat dots and lines, no labels. */
+  compact?: boolean
 }
 
 const S = 400
@@ -20,10 +22,10 @@ export function firstName(name: string, max = 11) {
   return f.length > max ? `${f.slice(0, max - 1)}…` : f
 }
 
-export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, label }: Props) {
+export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, label, compact }: Props) {
   const n = people.length
   const R = n <= 3 ? 110 : 138
-  const dotR = n > 40 ? 4.5 : n > 24 ? 6 : 8
+  const dotR = compact ? 22 : n > 40 ? 4.5 : n > 24 ? 6 : 8
 
   const pos = useMemo(() => {
     const m = new Map<string, { x: number; y: number; ang: number }>()
@@ -69,11 +71,11 @@ export function LoopGraph({ people, loops, commits, meId, newKeys, focusKey, lab
     return `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`
   }
 
-  const showLabel = (p: Person) => n <= 24 || p.id === meId || loopMembers.has(p.id)
+  const showLabel = (p: Person) => !compact && (n <= 24 || p.id === meId || loopMembers.has(p.id))
 
   return (
     <svg
-      className="graph"
+      className={`graph${compact ? ' graph-compact' : ''}`}
       viewBox={`0 0 ${S} ${S}`}
       role="img"
       aria-label={label ?? `${n} people, ${loops.length} loops`}

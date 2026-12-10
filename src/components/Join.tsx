@@ -1,69 +1,76 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { joinRoom } from '../lib/actions'
+import { tap } from '../lib/sound'
 import { SKILLS, type Skill } from '../lib/types'
 
 type Props = { onJoined: () => void; peopleCount: number }
 
-function ChipGroup({
-  label,
-  hint,
+export const SKILL_ICON: Record<Skill, string> = {
+  Design: '🎨',
+  Frontend: '🖥️',
+  Backend: '🗄️',
+  AI: '🤖',
+  Marketing: '📣',
+  Pitching: '🎤',
+  'User testing': '🧪',
+  Korean: '🇰🇷',
+}
+
+const STEPS = ['Give', 'Need', 'You'] as const
+
+function SkillGrid({
   value,
-  disabled,
-  onChange,
+  blocked,
+  kind,
+  onPick,
 }: {
-  label: string
-  hint: string
   value: Skill | null
-  disabled?: Skill | null
-  onChange: (s: Skill) => void
+  blocked?: Skill | null
+  kind: 'give' | 'need'
+  onPick: (s: Skill) => void
 }) {
-  const id = label.replace(/\W+/g, '-').toLowerCase()
   return (
-    <fieldset className="field">
-      <legend id={id} className="field-label">
-        {label}
-      </legend>
-      <p className="field-hint">{hint}</p>
-      <div className="chips" role="radiogroup" aria-labelledby={id}>
-        {SKILLS.map((s) => {
-          const off = s === disabled
-          return (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={value === s}
-              disabled={off}
-              className="chip"
-              onClick={() => onChange(s)}
-              title={off ? 'Pick something different from what you give' : undefined}
-            >
-              {s}
-            </button>
-          )
-        })}
-      </div>
-    </fieldset>
+    <div className={`tiles tiles-${kind}`} role="radiogroup">
+      {SKILLS.map((s) => {
+        const off = s === blocked
+        return (
+          <button
+            key={s}
+            type="button"
+            role="radio"
+            aria-checked={value === s}
+            disabled={off}
+            className="tile"
+            onClick={() => onPick(s)}
+          >
+            <span className="tile-icon" aria-hidden>
+              {SKILL_ICON[s]}
+            </span>
+            <span className="tile-label">{s}</span>
+            {off && <span className="tile-note">You give this</span>}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
 export function Join({ onJoined, peopleCount }: Props) {
-  const [name, setName] = useState('')
+  const [step, setStep] = useState(0)
   const [give, setGive] = useState<Skill | null>(null)
   const [need, setNeed] = useState<Skill | null>(null)
+  const [name, setName] = useState('')
   const [contact, setContact] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const nameRef = useRef<HTMLInputElement>(null)
 
-  const missing = !name.trim()
-    ? 'Add your name'
-    : !give
-      ? 'Pick what you can give'
-      : !need
-        ? 'Pick what you need'
-        : contact.trim().length < 3
-          ? 'Add a contact'
-          : null
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (step === 2) window.setTimeout(() => nameRef.current?.focus(), 350)
+  }, [step])
+
+  const missing = !name.trim() ? 'Add your name' : contact.trim().length < 3 ? 'Add a contact' : null
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -79,98 +86,148 @@ export function Join({ onJoined, peopleCount }: Props) {
     }
   }
 
+  const pick = (fn: (s: Skill) => void, next: number) => (s: Skill) => {
+    fn(s)
+    tap()
+    navigator.vibrate?.(8)
+    window.setTimeout(() => setStep(next), 260)
+  }
+
   return (
     <form className="join" onSubmit={submit} noValidate>
-      <header className="hero">
-        <p className="eyebrow">Supabase Builder Day · Seoul</p>
-        <h1>
-          Everyone gives.
-          <br />
-          <span className="accent">Everyone gets.</span>
-        </h1>
-        <p className="lede">
-          Networking fails when I need you but you don't need me. Pick one thing you can give and
-          one thing you need. We find a <strong>loop of three</strong> where each person helps the
-          next.
-        </p>
-        <ol className="how" aria-label="How it works">
-          <li>
-            <span className="how-n">1</span> Pick a give and a need
-          </li>
-          <li>
-            <span className="how-n">2</span> Watch your loop appear
-          </li>
-          <li>
-            <span className="how-n">3</span> All three tap “I'm in”, contacts unlock
-          </li>
+      {step === 0 && (
+        <header className="hero">
+          <h1>
+            Everyone gives.
+            <br />
+            <span className="grad">Everyone gets.</span>
+          </h1>
+          <p className="lede">
+            Pick one thing you can give and one thing you need. We find a{' '}
+            <strong>loop of three</strong>: you help someone, they help a third person, and that
+            person helps you.
+          </p>
+          {peopleCount > 0 && (
+            <p className="room-pill">
+              <span className="live-dot" aria-hidden /> {peopleCount}{' '}
+              {peopleCount === 1 ? 'person is' : 'people are'} in the room
+            </p>
+          )}
+        </header>
+      )}
+
+      <div className="stepper" aria-label={`Step ${step + 1} of 3`}>
+        {step > 0 && (
+          <button type="button" className="back" onClick={() => setStep(step - 1)} aria-label="Back">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
+              <path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
+        <ol className="steps">
+          {STEPS.map((s, i) => (
+            <li key={s} className={i < step ? 'done' : i === step ? 'now' : ''}>
+              <span className="bar" />
+              <span className="step-name">{s}</span>
+            </li>
+          ))}
         </ol>
-        {peopleCount > 0 && (
-          <p className="room-pill">
-            <span className="live-dot" aria-hidden /> {peopleCount} {peopleCount === 1 ? 'person' : 'people'} in the room
-          </p>
+      </div>
+
+      <div className="step-body" key={step}>
+        {step === 0 && (
+          <>
+            <h2 className="q">
+              What can you <span className="give-word">give</span>?
+            </h2>
+            <p className="q-sub">Something you could help with in 15 minutes today.</p>
+            <SkillGrid kind="give" value={give} onPick={pick((s) => {
+              setGive(s)
+              if (need === s) setNeed(null)
+            }, 1)} />
+          </>
         )}
-      </header>
 
-      <label className="field">
-        <span className="field-label">Your name</span>
-        <input
-          className="input"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={40}
-          autoComplete="given-name"
-          placeholder="Minji"
-          enterKeyHint="next"
-        />
-      </label>
-
-      <ChipGroup
-        label="I can give"
-        hint="One thing you could help with in 15 minutes."
-        value={give}
-        onChange={(s) => {
-          setGive(s)
-          if (need === s) setNeed(null)
-        }}
-      />
-
-      <ChipGroup
-        label="I need"
-        hint="One thing that would move your project today."
-        value={need}
-        disabled={give}
-        onChange={setNeed}
-      />
-
-      <label className="field">
-        <span className="field-label">How to reach you</span>
-        <input
-          className="input"
-          value={contact}
-          onChange={(e) => setContact(e.target.value)}
-          maxLength={100}
-          placeholder="Instagram, KakaoTalk ID, email…"
-          autoComplete="off"
-          enterKeyHint="done"
-        />
-        <span className="field-hint lock">
-          <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden>
-            <path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z" />
-          </svg>
-          Private. Only your two loop-mates see it, and only after all three of you tap “I'm in”.
-        </span>
-      </label>
-
-      <div className="submit-bar">
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
+        {step === 1 && (
+          <>
+            <h2 className="q">
+              What do you <span className="need-word">need</span>?
+            </h2>
+            <p className="q-sub">The one thing that would move your project forward.</p>
+            <SkillGrid kind="need" value={need} blocked={give} onPick={pick(setNeed, 2)} />
+          </>
         )}
-        <button className="btn btn-primary btn-block" disabled={!!missing || busy}>
-          {busy ? 'Joining…' : (missing ?? 'Join the room')}
-        </button>
-        <p className="fine">One join per phone. No account, no password.</p>
+
+        {step === 2 && give && need && (
+          <>
+            <div className="summary">
+              <button type="button" className="summary-item give" onClick={() => setStep(0)}>
+                <span className="summary-k">You give</span>
+                <span className="summary-v">
+                  {SKILL_ICON[give]} {give}
+                </span>
+              </button>
+              <span className="summary-arrow" aria-hidden>
+                ⇄
+              </span>
+              <button type="button" className="summary-item need" onClick={() => setStep(1)}>
+                <span className="summary-k">You need</span>
+                <span className="summary-v">
+                  {SKILL_ICON[need]} {need}
+                </span>
+              </button>
+            </div>
+
+            <label className="field">
+              <span className="field-label">Your name</span>
+              <input
+                ref={nameRef}
+                className="input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={40}
+                autoComplete="given-name"
+                placeholder="e.g. Minji"
+                enterKeyHint="next"
+              />
+            </label>
+
+            <label className="field">
+              <span className="field-label">How should your loop reach you?</span>
+              <input
+                className="input"
+                value={contact}
+                onChange={(e) => setContact(e.target.value)}
+                maxLength={100}
+                placeholder="Instagram, KakaoTalk ID, email…"
+                autoComplete="off"
+                enterKeyHint="done"
+              />
+              <span className="field-hint lock">
+                <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden>
+                  <path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z" />
+                </svg>
+                Private. Shown only to your two loop-mates, after all three of you tap “I'm in”.
+              </span>
+            </label>
+
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+            <button className="btn btn-primary btn-block btn-lg" disabled={!!missing || busy}>
+              {busy ? (
+                <>
+                  <span className="spinner spinner-sm" aria-hidden /> Joining…
+                </>
+              ) : (
+                (missing ?? 'Put me on the map')
+              )}
+            </button>
+            <p className="fine center">One join per phone. No account, no password.</p>
+          </>
+        )}
       </div>
     </form>
   )

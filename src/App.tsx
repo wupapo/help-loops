@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Intro } from './components/Intro'
 import { Join } from './components/Join'
 import { MyLoop } from './components/MyLoop'
 import { Room } from './components/Room'
 import { inLoop, loopKey } from './lib/loops'
+import { loopFound, setSoundOn, soundOn, unlockAudio } from './lib/sound'
+import { useTheme } from './lib/theme'
 import { useRoom } from './lib/useRoom'
 
 type Route = 'join' | 'me' | 'room' | 'screen'
@@ -18,6 +21,16 @@ function go(r: Route) {
 
 export default function App() {
   const room = useRoom()
+  const { theme, toggle: toggleTheme } = useTheme()
+  const [sound, setSound] = useState(soundOn)
+  // Intro once per browser session, never on the projector screen.
+  const [intro, setIntro] = useState(
+    () => readRoute() !== 'screen' && !sessionStorage.getItem('hapi-intro'),
+  )
+  const endIntro = useCallback(() => {
+    sessionStorage.setItem('hapi-intro', '1')
+    setIntro(false)
+  }, [])
   const [hashRoute, setHashRoute] = useState<Route | null>(readRoute)
   useEffect(() => {
     const on = () => {
@@ -58,6 +71,7 @@ export default function App() {
     fresh.forEach((k) => known.current!.add(k))
     if (fresh.length) {
       navigator.vibrate?.([80, 60, 80])
+      loopFound()
       if (route !== 'me') setBadge(true)
     }
   }, [myLoopKeys, me, route])
@@ -68,7 +82,8 @@ export default function App() {
   const screen = route === 'screen'
 
   return (
-    <div className={`app${screen ? ' is-screen' : ''}`}>
+    <div className={`app${screen ? ' is-screen' : ''}`} onPointerDown={unlockAudio}>
+      {intro && <Intro onDone={endIntro} />}
       <header className="topbar">
         <a className="brand" href="#/room" aria-label="HUMAN API, open the room">
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
@@ -79,10 +94,48 @@ export default function App() {
           </svg>
           HUMAN&nbsp;API
         </a>
-        <span className={`live live-${live}`} title={live === 'live' ? 'Live updates on' : 'Reconnecting'}>
-          <span className="live-dot" aria-hidden />
-          {live === 'live' ? 'Live' : live === 'connecting' ? 'Connecting' : 'Reconnecting'}
-        </span>
+        <div className="topbar-right">
+          <span className={`live live-${live}`} title={live === 'live' ? 'Live updates on' : 'Reconnecting'}>
+            <span className="live-dot" aria-hidden />
+            {live === 'live' ? 'Live' : live === 'connecting' ? 'Connecting' : 'Reconnecting'}
+          </span>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => {
+              setSoundOn(!sound)
+              setSound(!sound)
+            }}
+            aria-label={sound ? 'Mute sounds' : 'Turn sounds on'}
+            aria-pressed={sound}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+              <path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor" />
+              {sound ? (
+                <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              ) : (
+                <path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              )}
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {theme === 'dark' ? (
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+                <circle cx="12" cy="12" r="4.5" fill="currentColor" />
+                <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+                <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor" />
+              </svg>
+            )}
+          </button>
+        </div>
       </header>
 
       <main className="main">

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { committedIds, loopEdges, loopKey } from '../lib/loops'
 import { SKILLS, type Commit, type Loop, type Person } from '../lib/types'
 import { LoopGraph, firstName } from './LoopGraph'
-import { Qr, joinUrl } from './Qr'
+import { Qr, joinUrl, shareInvite } from './Qr'
 
 type Props = {
   people: Person[]
@@ -64,6 +64,7 @@ export function Room({ people, loops, commits, meId, big }: Props) {
   }, [real])
 
   const url = joinUrl()
+  const [shareMsg, setShareMsg] = useState<string | null>(null)
 
   return (
     <section className={`room${big ? ' room-big' : ''}`}>
@@ -90,6 +91,21 @@ export function Room({ people, loops, commits, meId, big }: Props) {
             <div>
               <p className="qr-title">Scan to join</p>
               <p className="qr-url">{url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
+              {!big && (
+                <div className="qr-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={async () => {
+                      const r = await shareInvite('Find your help loop. Pick one give, one need:')
+                      setShareMsg(r === 'copied' ? 'Link copied' : r === 'failed' ? 'Could not share' : null)
+                    }}
+                  >
+                    Share link
+                  </button>
+                  {shareMsg && <span className="fine">{shareMsg}</span>}
+                </div>
+              )}
             </div>
           </div>
 
@@ -160,6 +176,7 @@ export function Room({ people, loops, commits, meId, big }: Props) {
               people={samples}
               loops={sampleLoops}
               commits={[]}
+              compact
               label="Sample loop: Mina, Joon and Lee"
             />
           </div>
